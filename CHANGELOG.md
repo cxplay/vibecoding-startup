@@ -2,6 +2,34 @@
 
 本文件记录 `vibecoding-startup` 模板仓库的发布版本与兼容性说明。记忆系统格式使用独立的 `memory_schema` 版本，与模板发布版本 `template_release` 分别演进；具体升级步骤见 [`docs/upgrading-memory-system.md`](docs/upgrading-memory-system.md)。
 
+## [1.0.5] - 2026-12-28
+
+补丁版本：`memory_schema` 保持 `1.0.0`；修复已知预算例外解析对模板 HTML 注释示例的误判，并补齐片段语义一致性。
+
+### 1.0.5 修复与文档完善
+
+- 修复 `doc/memory-audit-snippets.md` 中已知预算例外解析：先剥离 HTML 注释示例，再按列表项精确提取文件名集合，不再用整节子串匹配；原因文本提到其它文件名不会误判。
+- 同步 PowerShell 预算片段：解析 `state/verify.md`「已知预算例外（INFO）」（剥离注释、精确匹配）并区分已登记 `INFO` / 未登记 `WARN`；最短快速检查标注 `OVER-CHECK` 并提示完整判定见第 2 节/Python；`git check-ignore -v .memory` 增加 `LASTEXITCODE=1` 的 `OK: .memory not ignored` 提示。
+- 模板/根 `state/verify.md` 示例改为占位符 `<相对路径>`、`<当前非空行>/<上限>`，并注明只有 HTML 注释外的列表项才有效；复核条件示例补充“模板规则变化或该文件结构变化时复核”。
+- 审计片段文档补充路径命名规则（slug 仅 `[a-z0-9-]`、不含点号，版本用 `1-0-1`）与维护者自检说明；已用模板原始 `.memory` + 超限 `AGENTS.md` 临时夹具验证：仅注释示例输出 `WARN`，真实例外列表项输出 `INFO`。
+- 模板与根 `docs/memory-audit-snippets.md`、README/升级指南当前版本同步。
+
+### 目标项目合并矩阵（1.0.4 → 1.0.5）
+
+| 文件 | 变更类型 | 常见已本地化形态 / 建议动作 |
+|---|---|---|
+| `.memory/VERSION` | 元数据 | 仅将 `template_release` 改为 `1.0.5`（`memory_schema` 保持 `1.0.0`） |
+| `.memory/state/verify.md` | 示例/说明 | 将已知预算例外示例改为占位符并注明“注释外列表项才有效”；若项目已填写真实例外，保留真实条目与项目检查命令 |
+| `doc/memory-audit-snippets.md` | 可选文档修复 | 更新已知预算例外解析（剥离注释/精确匹配）与 PowerShell 片段；如已复制旧版片段，替换对应脚本/片段部分 |
+| `AGENTS.md` | 无变化 | 无需动作 |
+| `.opencode/commands/memory-audit.md` | 无变化 | 无需动作；语义与 1.0.4 一致 |
+| `ENVIRONMENT_CHECKLIST.md` | 无变化 | 无需动作 |
+| `.memory/archive/` 既有内容 | 不覆盖 | 归档原文与副本保持原样 |
+
+### 兼容性（1.0.4 → 1.0.5）
+
+- 与 `1.0.0`–`1.0.4` 的 `memory_schema` 完全兼容；仅修复审计片段解析与文档占位示例，无需迁移记忆结构。
+
 ## [1.0.4] - 2026-12-28
 
 补丁版本：`memory_schema` 保持 `1.0.0`；吸收 `chunk-deliver` 对 `1.0.3` 的反馈，明确预算例外登记、完整 AGENTS 章节恢复选项、审计片段衔接与未提交批次范围汇报。

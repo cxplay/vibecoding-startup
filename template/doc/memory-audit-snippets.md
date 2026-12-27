@@ -18,9 +18,10 @@ $required = @('.memory/VERSION','.memory/README.md','.memory/index.md','.memory/
 foreach ($f in $required) { if (-not (Test-Path $f)) { "ERROR MISSING: $f" } }
 if (Test-Path '.memory/VERSION') { Get-Content '.memory/VERSION' }
 foreach ($p in @(@('AGENTS.md',200),@('.memory/state/current.md',40),@('.memory/state/verify.md',80),@('.memory/state/open-issues.md',60),@('.memory/state/pending.md',60),@('.memory/index.md',200),@('.memory/archive/INDEX.md',200))) {
-  if ((Test-Path $p[0]) -and ((Get-Content $p[0] | Where-Object { $_ -match '\S' }).Count -gt $p[1])) { "OVER(INFO/WARN): $($p[0]) 超过 $($p[1]) 非空行（先查 state/verify.md 已知预算例外）" }
+  if ((Test-Path $p[0]) -and ((Get-Content $p[0] | Where-Object { $_ -match '\S' }).Count -gt $p[1])) { "OVER-CHECK: $($p[0]) 超过 $($p[1]) 非空行（完整 INFO/WARN 判定见第 2 节或 Python 片段）" }
 }
 git check-ignore -v .memory
+if ($LASTEXITCODE -eq 1) { 'OK: .memory not ignored' }
 ```
 
 ## 1. 必需文件与版本标记（PowerShell）
@@ -51,19 +52,37 @@ $budgets = @{
   '.memory/state/verify.md' = 80; '.memory/state/open-issues.md' = 60;
   '.memory/state/pending.md' = 60
 }
+# 解析 .memory/state/verify.md「已知预算例外（INFO）」：先剥离 HTML 注释示例，再按列表项精确提取文件名
+$verifyPath = '.memory/state/verify.md'
+$known = @()
+if (Test-Path $verifyPath) {
+  $verifyText = Get-Content -Raw -Encoding UTF8 $verifyPath
+  $m = [regex]::Match($verifyText, '(?s)## 已知预算例外[^\n]*\n(.*?)(?=\r?\n## |\z)')
+  if ($m.Success) {
+    $section = [regex]::Replace($m.Groups[1].Value, '(?s)<!--.*?-->', '')
+    $known = [regex]::Matches($section, '(?m)^\s*-\s*`?([^`\s：:]+)`?\s*[：:]') | ForEach-Object { $_.Groups[1].Value }
+  }
+}
 foreach ($f in $budgets.Keys) {
   if (Test-Path $f) {
     $n = (Get-Content $f | Where-Object { $_ -match '\S' }).Count
-    if ($n -gt $budgets[$f]) { "OVER: $f $n/$($budgets[$f]) 非空行（已登记 state/verify.md 已知例外观 INFO，否则 WARN）" }
+    if ($n -gt $budgets[$f]) {
+      $leaf = Split-Path $f -Leaf
+      if (($known -contains $f) -or ($known -contains $leaf)) { "INFO: $f $n/$($budgets[$f]) 非空行（已登记预算例外）" }
+      else { "WARN: $f $n/$($budgets[$f]) 非空行（未登记预算例外）" }
+    }
   }
 }
 Get-Content .memory/state/current.md | Select-String '活动交接'
-git check-ignore -v .memory  # 应无输出；有输出表示 .memory 被忽略
+git check-ignore -v .memory
+if ($LASTEXITCODE -eq 1) { 'OK: .memory not ignored' }
 ```
 
-`AGENTS.md` 超过 200 非空行是软预警：优先精简/摘要化/拆分/归档，不删除项目不变量与仓库地图；确有必要的例外请登记到 `.memory/state/verify.md`「已知预算例外（INFO）」（文件/当前非空行/上限/原因/复核条件），已登记为 `INFO`，未登记提示 `WARN`。
+`AGENTS.md` 超过 200 非空行是软预警：优先精简/摘要化/拆分/归档，不删除项目不变量与仓库地图；确有必要的例外请登记到 `.memory/state/verify.md`「已知预算例外（INFO）」（文件/当前非空行/上限/原因/复核条件），已登记为 `INFO`，未登记提示 `WARN`。**HTML 注释里的格式示例不会被识别为真实例外**；例外列表采用精确文件名匹配，避免原因文本中提及的其它文件名误判。
 
 ## 3. 结构 / frontmatter / 索引覆盖只读脚本（可选 Python 3 标准库）
+
+> **路径命名规则**：日期类文件 `YYYY/MM/YYYYMMDD-<slug>.md` 的 slug 仅允许小写英文字母、数字、连字符（`[a-z0-9-]`），**不含点号**；版本号请用 `1-0-1` 而非 `1.0.1`。日期分片为 `YYYY/MM`（非 `YYYY-MM-DD` 目录）。
 
 以下脚本不需要第三方包，默认只读当前仓库；**不是强制依赖**。保存为临时文件后运行：`python memory_audit.py .`（Windows 或 Unix 均可）。
 
@@ -148,7 +167,7 @@ for kind, (keys, statuses) in specs.items():
             continue
         rel = p.relative_to(base).as_posix()
         if not path_re.fullmatch(rel):
-            errors.append(f"{p.relative_to(root)}: 路径不符合 YYYY/MM/YYYYMMDD-<slug>.md")
+            errors.append(f"{p.relative_to(root)}: 路径不符合 YYYY/MM/YYYYMMDD-<slug>.md（slug 仅允许小写字母、数字、连字符，不含点号；如版本用 1-0-1）")
         fields, _ = read_front(p)
         for key in keys:
             if key not in fields or fields[key] == "" and key not in ("scope", "worktree", "refs", "task"):
@@ -197,7 +216,12 @@ budgets = {
 verify_path = mem / "state/verify.md"
 verify_text = verify_path.read_text(encoding="utf-8", errors="replace") if verify_path.exists() else ""
 m_exc = re.search(r"## 已知预算例外[^\n]*\n(.*?)(?=\n## |\Z)", verify_text, re.S)
-known_exceptions = m_exc.group(1) if m_exc else ""
+known_exceptions = set()
+if m_exc:
+    section = re.sub(r"<!--.*?-->", "", m_exc.group(1), flags=re.S)
+    known_exceptions = set(
+        re.findall(r"^\s*-\s*`?([^`\s：:]+)`?\s*[：:]", section, re.M)
+    )
 for rel, limit in budgets.items():
     p = root / rel
     if p.exists():
@@ -259,4 +283,5 @@ rg --hidden --no-ignore -n -i "(api[_-]?key|token|secret|password|authorization|
 
 - 这些片段是 `/memory-audit` 的机械辅助，不改变 agent 的语义审查职责；发现 `ERROR` 时仍按警告/确认流程修复，涉及删除/归档/改变结论需用户确认。
 - 若脚本误报（例如历史归档、模板文件、项目合理例外），在 `/memory-audit` 输出中说明证据，不要盲目删除内容。
+- **维护者自检**：把模板原始 `.memory` 复制到临时目录、放入一个超过 200 非空行的 `AGENTS.md` 后运行脚本，应输出针对 `AGENTS.md` 的 `WARN`（而不是 `INFO`）；只有把例外列表项写在 `state/verify.md`「已知预算例外（INFO）」**HTML 注释之外**时，才应输出 `INFO`。这能防止模板注释示例被误判为真实例外。
 - 需要固定使用脚本时，可按项目选择将其复制到受控工具目录并纳入项目约定；模板不强制绑定任何语言或运行时。
