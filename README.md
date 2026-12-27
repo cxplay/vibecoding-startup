@@ -11,14 +11,13 @@ vibecoding-startup/
 ├── README.md                          本文件：使用说明与复制清单
 ├── docs/
 │   ├── adapt-to-project.md            目标项目适配提示词（交给 agent 填写占位）
-│   └── memory-system-design-philosophy.md 设计哲学源文档（分发副本为 template/doc/memory-system-philosophy.md）
+│   └── memory-system-design-philosophy.md 模板设计哲学源文档（仅模板仓库维护者参考，不随 template 分发）
 └── template/                          复制到目标项目根目录的内容
     ├── opencode.json                  OpenCode 项目配置（禁用自动 compaction、拒绝 git push）
     ├── AGENTS.md                      agent 指南模板（含记忆写入权限等级，默认 L2；通用工作流 + 项目占位章节）
     ├── .markdownlint-cli2.jsonc       Markdown lint 配置（覆盖 .memory 与命令模板）
     ├── ENVIRONMENT_CHECKLIST.md       只读环境检查清单模板（核心/质量/可选工具分级）
     ├── doc/
-    │   ├── memory-system-philosophy.md 项目制度性记忆设计哲学与治理原则
     │   └── ai-development-workflow.md 人类开发者操作指南（手动记忆工作流）
     ├── .opencode/
     │   └── commands/
@@ -71,7 +70,7 @@ vibecoding-startup/
 2. **复制 `.opencode/commands/`**：6 个命令模板。若目标项目已有同名命令（例如已有 `/recap`），说明其已有自己的模式，请按需保留或手工合并，不要盲目覆盖。
 3. **复制 `.memory/`** 到项目根目录。`.memory/` **必须随代码提交**，不要加入 `.gitignore`；包含 `rules.md`、`state/pending.md`、`decisions/TEMPLATE.md`、`devlog/TEMPLATE.md`、`handoffs/{README,TEMPLATE}.md`、`incidents/{README,TEMPLATE}.md`、`archive/{README,INDEX}.md`。日期类文件使用 `YYYY/MM/YYYYMMDD-<slug>.md` 分片。
 4. **复制 `.markdownlint-cli2.jsonc`**：若目标项目已有配置，合并 globs（确保包含 `.memory/**/*.md` 与 `.opencode/commands/*.md`）与规则，并按项目裁剪 `ignores`（模板预置 `node_modules/**`、`dist/**`、`build/**`、`.venv/**`、`coverage/**`）。
-5. **复制 `doc/memory-system-philosophy.md`、`doc/ai-development-workflow.md` 与 `ENVIRONMENT_CHECKLIST.md`**：设计哲学、通用指南与检查清单，其中的项目特定部分以 `TODO(project)` 占位注释标注。
+5. **复制 `doc/ai-development-workflow.md` 与 `ENVIRONMENT_CHECKLIST.md`**：通用指南与检查清单，其中的项目特定部分以 `TODO(project)` 占位注释标注。
 6. **复制 `AGENTS.md`**：
    - 目标项目没有 `AGENTS.md`：直接复制；
    - 已有 `AGENTS.md`：**不要覆盖**，把模板中的「记忆写入权限」「Agent 记忆（`.memory/`）」与「提交规范（`/commit`）」三节合并进去，并保留项目原有内容。
@@ -117,7 +116,7 @@ vibecoding-startup/
 - **`index.md` 是导航不是事实源**：只登记活动决策与活动交接；`devlog/`、`incidents/`、`archive/` 不逐条混入，检索用 `rg --hidden --no-ignore` 与 `archive/INDEX.md`；决策表 >80 行触发按主题/顶层目录拆分或建 `.memory/topics/<area>.md` 局部索引，全局索引只留指针。
 - **不变量只维护一份**：项目不变量写在 `AGENTS.md`「不可破坏的不变量」；`.memory/state/verify.md` 只保留工作流检查清单、链接与最小检查命令。行为事实以现行代码/测试/权威规格为准，操作约束以 `AGENTS.md` 为准。
 - **6 个项目命令**（均 `subagent: false`，不使用 shell 块）：`/recap`、`/resume`、`/remember`、`/checkpoint`、`/memory-audit`、`/commit`。用户显式触发始终有效；在 L2/L3 下 agent 也可按 `AGENTS.md` 权限等级在触发点主动执行对应写入流程（无需用户输入命令），`/resume` 始终只读汇报。高频命令（`/remember`、`/checkpoint`、`/commit`）只保留触发句，详细规则在 `AGENTS.md`；低频流程命令保留详细步骤。`/checkpoint` 只覆写 `state/current.md`「当前焦点」；`/memory-audit` 支持可选继任演练（`/memory-audit succession`，须新会话/独立 agent，按加载预算与 7 问、文件映射输出 PASS/PARTIAL/FAIL、加载量与缺口；同会话只能记为文档走查）。
-- **设计哲学**：`doc/memory-system-philosophy.md` 是项目制度性记忆的核心依据（原始证据/策展知识/派生视图三层、默认不写与写入决策门、可证伪与可过期、权威与冲突裁决、隐私与受控擦除、冷热归档、可执行的 Project Succession Test）；仓库根 `docs/memory-system-design-philosophy.md` 是源文档，修改后需同步到 `template/doc/memory-system-philosophy.md`。
+- **设计哲学与产物边界**：完整设计依据仅保存在本仓库 `docs/memory-system-design-philosophy.md`，供模板维护者参考，**不随 `template/` 分发**；目标项目拿到的模板是自包含产物（运行规则与精简设计要点内嵌于模板，仅保留无链接的上游提示），不再复制哲学副本，避免双源漂移。
 - **`/commit` 自动探测仓库约定**：先检查当前仓库的最近提交历史、提交说明与项目文档，沿用最一致的既有约定；若仓库没有提交（新仓库）或无法判断，默认使用 Conventional Commits 英文类型前缀 + 简体中文主题/正文。推荐顺序：先 `/commit` 代码，再按等级固化交接（用户 `/recap` 或 L2/L3 自动），最后 `/commit` 记忆。
 - **环境检查分级**：核心必需（OpenCode 二选一、Git、ripgrep）缺失为 `FAIL`；质量工具（Node/npm、`markdownlint-cli2`、`lychee`）缺失为 `INFO`、已安装但检查失败为 `FAIL`；可选工具（`yq`、`glow`、`delta`、`fzf`）为 `INFO`。
 - **项目特定内容只给占位**：`AGENTS.md` 的项目速览/不变量/仓库地图/任务入口等、`.memory/state/verify.md` 的检查命令、`.memory/state/current.md` 的项目现状、`.memory/index.md` 的相关文档、指南与检查清单中的项目工具链，均用 `TODO(project)` 注释标注，由适配步骤中的 agent 分析后填写。
