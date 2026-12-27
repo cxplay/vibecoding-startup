@@ -2,6 +2,62 @@
 
 本文件记录 `vibecoding-startup` 模板仓库的发布版本与兼容性说明。记忆系统格式使用独立的 `memory_schema` 版本，与模板发布版本 `template_release` 分别演进；具体升级步骤见 [`docs/upgrading-memory-system.md`](docs/upgrading-memory-system.md)。
 
+## [1.2.0] - 2026-12-28
+
+次要版本：`memory_schema` 保持 `1.0.0`；参考下游 `chunk-deliver` 的一键收尾脚本，新增默认 PowerShell 7+ 的项目本地化会话启动/收尾脚本参考与适配建议。
+
+### 1.2.0 新增与变更
+
+- 新增模板参考脚本 `template/scripts/session-check.ps1` 与根自举适配版 `scripts/session-check.ps1`（默认 PowerShell 7+）：只读输出 `PASS`/`FAIL`/`SKIP`，覆盖 `git status --short --branch`、`git diff --check`、可选 Betterleaks 记忆/命令与暂存区扫描（含 `--redact --no-banner --log-level warn --validate=false --analyze=false` 与 `.betterleaksignore`）、`markdownlint-cli2`、`lychee`（活动文档 + 排除 `.memory/archive` 的全仓库）与 `TODO(project)` 占位检查；缺失可选工具记 `SKIP`，核心工具缺失或检查失败记 `FAIL`，退出码 `0`/`1`；支持 `-SkipBetterleaks`/`-SkipGit`，项目可按实际路径、工具链与 shell 裁剪/改写。
+- 工作流新增 5.4「高频启动/收尾脚本（项目适配建议）」，同步 5.3 命令速查、10.1 配置清单、10.6 恢复验收、11 相关文件与人类审查要点；明确脚本是可选参考，不绑定 shell/项目技术栈，不自动 commit/push/修复，不阻塞核心闭环。
+- `AGENTS.md`（根/模板）工具链与常用命令、根/模板 `state/verify.md`、README 复制清单/设计约定、适配提示词（新增本地化会话脚本步骤与验证）同步；根/模板 `.memory/VERSION` 更新 `template_release: 1.2.0`，README/升级指南同步版本。
+
+### 目标项目合并矩阵（1.1.1 → 1.2.0）
+
+| 文件 | 变更类型 | 常见已本地化形态 / 建议动作 |
+|---|---|---|
+| `.memory/VERSION` | 元数据 | 仅将 `template_release` 改为 `1.2.0`（`memory_schema` 保持 `1.0.0`） |
+| `scripts/session-check.ps1` | 新增可选参考 | 新项目按需复制并本地化；已有项目可按需新增或使用其他 shell 实现等价脚本；保留项目路径与工具链检查 |
+| `doc/ai-development-workflow.md` | 文档 | 合并 5.3/5.4/10.1/10.6/11 与审查要点；保留项目本地化 |
+| `AGENTS.md` | 条件合并 | 工具链/常用命令补充可选会话脚本说明；保留项目不变量/地图/提交规范；已精简可只保留简短提示 |
+| `.memory/state/verify.md` | 可选说明 | 若项目采用会话脚本，可在最小命令中列出调用命令；保留项目检查命令 |
+| `ENVIRONMENT_CHECKLIST.md` | 无变化 | 无需动作 |
+| `.betterleaksignore` | 无变化 | 无需动作 |
+| `.memory/archive/` 既有内容 | 不覆盖 | 归档原文与副本保持原样 |
+
+### 兼容性（1.1.1 → 1.2.0）
+
+- 与 `1.0.0`–`1.1.1` 的 `memory_schema` 完全兼容；会话脚本为可选参考，不新增核心或工具运行时依赖，未采用脚本的项目仍可按 `AGENTS.md`/`state/verify.md` 最小命令运行。
+
+## [1.1.1] - 2026-12-28
+
+补丁版本：`memory_schema` 保持 `1.0.0`；吸收 `telegram-iv-bot` 对 `1.1.0` 的升级反馈，完善 Betterleaks 静默输出与版本解析说明。
+
+### 1.1.1 修复与文档完善
+
+- 依据反馈在文档、检查清单、命令与审计片段的 Betterleaks 扫描命令加入 `--log-level warn`（抑制 `INF` 级别的 `starting scan`/`scanned` 日志，保留 `WRN`/`ERROR`，退出码语义不变；需要查看扫描日志时去掉该参数）；同步根/模板工作流 10.4、`ENVIRONMENT_CHECKLIST.md`、`AGENTS.md` 常用命令、`/memory-audit`、`memory-audit-snippets.md`、`state/verify.md` 与 README。
+- 说明 `betterleaks -V` 输出为裸 SemVer（如 `2.0.3`，无命令名前缀）；C06a、工作流与恢复步骤按主版本 ≥ 2 判定，便于后续脚本解析。
+- 保持 `betterleaks`「可选安全增强」定位：缺失 `INFO`、不阻塞核心闭环，未安装时 `/memory-audit` 回退 `rg` 正则。
+- 根/模板 `.memory/VERSION` 更新 `template_release: 1.1.1`；README/升级指南同步当前版本；临时反馈文档不纳入提交。
+
+### 目标项目合并矩阵（1.1.0 → 1.1.1）
+
+| 文件 | 变更类型 | 常见已本地化形态 / 建议动作 |
+|---|---|---|
+| `.memory/VERSION` | 元数据 | 仅将 `template_release` 改为 `1.1.1`（`memory_schema` 保持 `1.0.0`） |
+| `doc/ai-development-workflow.md` | 文档 | 合并 10.4/10.6 的 `--log-level warn` 与裸 SemVer 说明；保留项目本地化 |
+| `ENVIRONMENT_CHECKLIST.md` | 检查清单 | C06a 与执行规则补充 `--log-level warn` 与裸 SemVer 说明；保留项目 P01–P05/W07 等本地检查 |
+| `.opencode/commands/memory-audit.md` | 命令模板 | 第 11 步 betterleaks 命令加 `--log-level warn`；已定制按语义合并 |
+| `doc/memory-audit-snippets.md` | 可选文档 | 第 4 节命令加 `--log-level warn`；按语义合并 |
+| `AGENTS.md` | 条件合并 | 若保留 betterleaks 命令，补 `--log-level warn` 与裸 SemVer 说明；已精简可只保留可选说明 |
+| `.memory/state/verify.md` | 可选检查命令 | 若启用 betterleaks 扫描，命令加 `--log-level warn`；保留项目检查命令 |
+| `.betterleaksignore` | 无变化 | 无需动作 |
+| `.memory/archive/` 既有内容 | 不覆盖 | 归档原文与副本保持原样 |
+
+### 兼容性（1.1.0 → 1.1.1）
+
+- 与 `1.0.0`–`1.1.0` 的 `memory_schema` 完全兼容；`--log-level warn` 仅减少 `INF` 日志，不改变退出码或命中处理；不新增依赖或强制安装要求。
+
 ## [1.1.0] - 2026-12-28
 
 次要版本：`memory_schema` 保持 `1.0.0`；引入以 Betterleaks v2+ 为工具基线的可选泄露扫描工作流与可接受字串处理，新增 `.betterleaksignore` 注释基线。

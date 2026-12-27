@@ -9,7 +9,7 @@
 - 完整不变量与权威说明：[`AGENTS.md`](../../AGENTS.md)「不可破坏的不变量」
 - 修改前检查命令：
 
-<!-- TODO(project): 列出运行测试 / lint / 类型检查 / 关键不变量校验的最小命令；若项目已安装 betterleaks，把 10.4 节泄露扫描放在 markdownlint 等质量检查之前（缺失不阻塞）；如无则注明「以 AGENTS.md 与项目测试为准」。 -->
+<!-- TODO(project): 列出运行测试 / lint / 类型检查 / 关键不变量校验的最小命令；若项目已安装 betterleaks，把 10.4 节泄露扫描放在 markdownlint 等质量检查之前（缺失不阻塞）；若已本地化会话脚本（模板参考 scripts/session-check.ps1，见 5.4 节），可在此列出其调用命令；如无则注明「以 AGENTS.md 与项目测试为准」。 -->
 
 ## 工作流与安全（通用）
 

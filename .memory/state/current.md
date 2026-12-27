@@ -12,4 +12,4 @@
 
 - 任务：template-maintenance
 - 活动交接：.memory/handoffs/2026/12/20261228-template-memory-bootstrap.md
-- 摘要：模板记忆系统设计已完成并自举接入本仓库；已吸收 chunk-deliver 1.0.0–1.0.4 升级反馈并迭代至 1.0.5；当前发布 1.1.0（`memory_schema` 仍为 1.0.0，新增以 Betterleaks v2+ 为基线的可选泄露扫描工作流、可接受字串处理与 `.betterleaksignore` 基线，泄露扫描置于 markdownlint 之前并在环境检查新增 C06a）；后续继续按真实试用反馈迭代、继任演练与可选审计脚本化验证。
+- 摘要：模板记忆系统设计已完成并自举接入本仓库；已吸收 chunk-deliver 1.0.0–1.0.4 升级反馈并迭代至 1.0.5；1.1.0 新增以 Betterleaks v2+ 为基线的可选泄露扫描工作流、可接受字串处理与 `.betterleaksignore` 基线（置于 markdownlint 之前，环境检查新增 C06a）；1.1.1 吸收 telegram-iv-bot 升级反馈，补充 `--log-level warn` 与 `-V` 裸 SemVer 说明；当前 1.2.0 参考 chunk-deliver 一键收尾脚本，新增默认 PowerShell 7+ 的项目本地化会话启动/收尾脚本参考 `scripts/session-check.ps1` 与工作流 5.4（`memory_schema` 仍为 1.0.0）；后续继续按真实试用反馈迭代、继任演练与可选审计脚本化验证。

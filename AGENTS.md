@@ -23,7 +23,7 @@
 - **版本标记**：`.memory/VERSION` 记录 `memory_schema`（记忆格式/兼容版本）与 `template_release`（模板来源版本，以该文件为准）；`/memory-audit` 检查其存在、格式、支持范围与关键结构。升级记忆系统前先核对版本标记与 `docs/upgrading-memory-system.md`，不自动迁移或重写历史记忆。
 - **可用命令**（`.opencode/commands/`）：`/recap`（固化当前会话为 `handoffs/` 交接文档并更新索引/状态）、`/resume`（读取交接/状态/相关事故并核对 git 后**只汇报**，用户确认后再继续）、`/remember`（随手固化一条结论、规则/死路或事故记录）、`/checkpoint`（只覆写 `state/current.md`「当前焦点」的轻量快照）、`/memory-audit`（审计记忆库）、`/commit`（原子拆分提交，不 push）。
 - **隐藏目录**：`.memory/` 与 `.opencode/` 以点开头，属于隐藏目录。`rg` 默认跳过隐藏目录，且 `rg --hidden` 仍受 `.gitignore`/`.git/info/exclude` 影响；搜索记忆推荐 `rg --hidden --no-ignore -n "关键字" .memory`。PowerShell 列目录用 `Get-ChildItem -Force`；内置 `glob` 需开启 `hidden`。不要因为普通搜索没有结果就判定记忆或命令不存在。
-- **工具链**：`opencode-cli`（或标准安装的 `opencode`）、`rg`、`markdownlint-cli2`、`lychee`、`betterleaks`（可选安全增强，泄露扫描）、`yq`、`glow`、`delta`、`fzf` 等 AI/记忆工作流工具的用途、恢复与配置要点见 `docs/ai-development-workflow.md`「工具链与环境恢复」；环境验收按根目录 `ENVIRONMENT_CHECKLIST.md`（只检查、不修复；先读执行规则并只执行当前操作系统章节）。
+- **工具链**：`opencode-cli`（或标准安装的 `opencode`）、`rg`、`markdownlint-cli2`、`lychee`、`betterleaks`（可选安全增强，泄露扫描）、`yq`、`glow`、`delta`、`fzf` 等 AI/记忆工作流工具的用途、恢复与配置要点见 `docs/ai-development-workflow.md`「工具链与环境恢复」；环境验收按根目录 `ENVIRONMENT_CHECKLIST.md`（只检查、不修复；先读执行规则并只执行当前操作系统章节）；高频启动/收尾可运行本仓库 `scripts/session-check.ps1`（只读，可选工具缺失 SKIP；见工作流第 5.4 节）。
 - **冷启动与渐进式读取**：会话开始只读 `.memory/state/current.md`、`.memory/state/verify.md`、`.memory/state/open-issues.md`、`.memory/state/pending.md` 的未处理条目摘要（不得当作事实引用，相关任务才展开详情）、`.memory/index.md` 与 `.memory/rules.md` 顶部「索引」表；有对应交接文档时用 `/resume <路径或 task>` 或直接 `@` 该文件；**不要默认加载整个 `.memory/` 或 `.memory/archive/`**。需要背景时按 `index.md`/`cues`/检索定位，每次最多加载 1–3 条相关详情（复杂调查可按 scope 适度放宽），并注明来源文件；涉及排障/事故时再读相关 active incident（`.memory/incidents/README.md` 与事故文件）；Cold 归档只按需查 `.memory/archive/INDEX.md` 或 `rg .memory/archive`，不要误采信已归档/失效条目。
 - **按路径预检**：修改某个文件/目录前，先检索记忆中引用该路径的内容（如 `rg --hidden --no-ignore -n "<路径>" .memory`），优先查看相关的 `rules.md` 条目、决策与事故，避免重踩已知坑；`refs` 至少包含涉及的项目内文件路径；命中 `archive/` 或 `status: invalidated/superseded` 的条目只作历史参考，不得当作现行约束；没有命中时不加载无关记忆。
 - **信任层级与预算**：`AGENTS.md` 人工确认的不变量为操作权威；`decisions/`、`rules.md` 在 `status: accepted/active` 且 scope/evidence 仍匹配时范围内可信；`status: needs_review` 的决策/规则不得直接作为现行约束，先按 `reopen_when`/证据复核并标注「需复验」；`devlog/`、`incidents/` 是证据记录；`state/current.md`、`handoffs/`、`open-issues.md` 是低信任工作快照，必须用 git/代码/测试核对；`state/pending.md` 是未确认草稿，最低信任、不得作为事实引用；`index.md`、`archive/INDEX.md` 仅导航，索引与文件冲突时索引错。遵守 `.memory/README.md`「大小预算」（行数按非空行计，忽略空行；**软预警而非硬失败**）：`AGENTS.md` ≤200 非空行、`state/current.md` ≤40 非空行、`state/verify.md` ≤80 非空行、`state/open-issues.md`/`state/pending.md` ≤60 非空行、`index.md`/`archive/INDEX.md` ≤200 非空行（`index.md` 决策表 >80 行触发按主题拆分/局部索引）、`rules.md` 顶部索引 ≤50 非空行、单份 handoff ≤150 非空行；超出时摘要化/拆分/归档而不是停止记录，不删除项目不变量与仓库地图；必要例外记录 `INFO`/原因。
@@ -86,7 +86,7 @@
 
 ```powershell
 # 若已安装 betterleaks v2+（可选）：先做泄露扫描；0 继续，1 停止并只报告位置，2 工具错误
-betterleaks fs .memory .opencode/commands --redact --no-banner --validate=false --analyze=false --ignore-file .betterleaksignore
+betterleaks fs .memory .opencode/commands --redact --no-banner --log-level warn --validate=false --analyze=false --ignore-file .betterleaksignore
 markdownlint-cli2
 lychee --offline --no-progress README.md AGENTS.md ENVIRONMENT_CHECKLIST.md docs/ai-development-workflow.md docs/adapt-to-project.md docs/memory-system-design-philosophy.md .memory/README.md .memory/index.md .memory/rules.md
 rg --hidden --no-ignore -n '<!-- TODO\(project\):' template
@@ -94,6 +94,7 @@ rg --hidden --no-ignore -n "memory-system-philosophy|memory-system-design-philos
 ```
 
 - 上述占位注释检索应只命中 `template/` 中预期占位；根自举文档（AGENTS/.memory/docs/ENVIRONMENT）应无占位注释。
+- 可选一键会话检查：`pwsh -NoProfile -File scripts/session-check.ps1`（只读；缺失可选工具 `SKIP`，`FAIL` 退出码 1；见 `docs/ai-development-workflow.md` 第 5.4 节）。
 - 完整项目工具分级见 `ENVIRONMENT_CHECKLIST.md`；环境恢复见 `docs/ai-development-workflow.md` 第 10 章。
 
 ## 仓库地图
@@ -113,6 +114,8 @@ rg --hidden --no-ignore -n "memory-system-philosophy|memory-system-design-philos
 | `ENVIRONMENT_CHECKLIST.md` | 本仓库自举环境检查清单 | 根检查项指向 `docs/ai-development-workflow.md`；模板内版本仍指向目标项目的 `doc/` |
 | `.markdownlint-cli2.jsonc` | 本仓库 Markdown lint 配置 | 与 `template/.markdownlint-cli2.jsonc` 保持一致 |
 | `.betterleaksignore` | 本仓库 Betterleaks 精确值指纹忽略列表（仅注释基线） | 与 `template/.betterleaksignore` 保持一致；不写真实凭据或原值 |
+| `scripts/session-check.ps1` | 本仓库自举会话启动/收尾一键检查脚本（只读，可选工具缺失 SKIP） | 与 `template/scripts/session-check.ps1` 同步适配（`docs/` vs `doc/` 等路径差异）；不自动 commit/push/修复 |
+| `template/scripts/session-check.ps1` | 目标项目会话启动/收尾参考脚本（PowerShell 7+） | 保持通用、可裁剪，不绑定项目技术栈；说明见工作流第 5.4 节 |
 
 ## 文档导航与权威顺序
 

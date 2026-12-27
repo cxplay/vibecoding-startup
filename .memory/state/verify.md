@@ -11,7 +11,7 @@
 
 ```powershell
 # 若已安装 betterleaks v2+（可选）：先做泄露扫描；0 继续，1 停止并只报告位置，2 工具错误
-betterleaks fs .memory .opencode/commands --redact --no-banner --validate=false --analyze=false --ignore-file .betterleaksignore
+betterleaks fs .memory .opencode/commands --redact --no-banner --log-level warn --validate=false --analyze=false --ignore-file .betterleaksignore
 markdownlint-cli2
 lychee --offline --no-progress README.md AGENTS.md ENVIRONMENT_CHECKLIST.md docs/ai-development-workflow.md docs/adapt-to-project.md docs/memory-system-design-philosophy.md .memory/README.md .memory/index.md .memory/rules.md
 rg --hidden --no-ignore -n '<!-- TODO\(project\):' AGENTS.md .memory docs/ai-development-workflow.md ENVIRONMENT_CHECKLIST.md
@@ -19,6 +19,7 @@ rg --hidden --no-ignore -n "memory-system-philosophy|memory-system-design-philos
 ```
 
 - 上述占位注释检索根自举文档应为 0 命中；`template/` 保留预期项目占位注释，且不应包含设计哲学路径/链接或根记忆内容。
+- 可选一键会话检查：`pwsh -NoProfile -File scripts/session-check.ps1`（只读；缺失可选工具 `SKIP`，`FAIL` 退出码 1；见 `docs/ai-development-workflow.md` 第 5.4 节）。
 
 ## 工作流与安全（通用）
 

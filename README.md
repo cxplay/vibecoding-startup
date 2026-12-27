@@ -9,11 +9,12 @@
 ```text
 vibecoding-startup/
 ├── README.md                          本文件：使用说明与复制清单
-├── CHANGELOG.md                       模板仓库发布记录（当前 1.1.0）
+├── CHANGELOG.md                       模板仓库发布记录（当前 1.2.0）
 ├── AGENTS.md                          本仓库自举 agent 指南（模板维护者使用；非 template 产物）
 ├── opencode.json                      本仓库自举 OpenCode 配置
 ├── .markdownlint-cli2.jsonc           本仓库自举 Markdown lint 配置
 ├── .betterleaksignore                 本仓库自举 Betterleaks 精确值忽略列表（仅注释基线）
+├── scripts/session-check.ps1          本仓库自举会话启动/收尾一键检查脚本（只读，PowerShell 7+）
 ├── ENVIRONMENT_CHECKLIST.md           本仓库自举只读环境检查清单
 ├── docs/                              本仓库维护者文档（根目录不建 doc/，避免与 template/doc/ 混淆）
 │   ├── adapt-to-project.md            目标项目适配提示词（交给 agent 填写占位）
@@ -32,6 +33,8 @@ vibecoding-startup/
     ├── doc/
     │   ├── ai-development-workflow.md 人类开发者操作指南（手动记忆工作流）
     │   └── memory-audit-snippets.md   可选只读机械审计片段（不要求额外运行时）
+    ├── scripts/
+    │   └── session-check.ps1         可选会话启动/收尾一键检查脚本参考（PowerShell 7+，可本地化/改写）
     ├── .opencode/
     │   └── commands/
     │       ├── recap.md              /recap：固化会话为交接文档
@@ -71,9 +74,9 @@ vibecoding-startup/
 
 ## 版本与升级
 
-- 当前模板发布版本：**1.1.0**；记忆系统格式版本（`memory_schema`）：**1.0.0**。
+- 当前模板发布版本：**1.2.0**；记忆系统格式版本（`memory_schema`）：**1.0.0**。
 - 发布记录见 [`CHANGELOG.md`](CHANGELOG.md)；版本标记位于 `template/.memory/VERSION` 与根 `.memory/VERSION`。
-- 升级/迁移（含 `0.x` 原型 → `1.0.0`、`1.0.0 → 1.0.1/1.0.2/1.0.3/1.0.4/1.0.5/1.1.0`）见 [`docs/upgrading-memory-system.md`](docs/upgrading-memory-system.md)；目标项目升级前先核对 `.memory/VERSION`，手动合并，不自动重写历史记忆。
+- 升级/迁移（含 `0.x` 原型 → `1.0.0`、`1.0.0 → 1.0.1/1.0.2/1.0.3/1.0.4/1.0.5/1.1.0/1.1.1/1.2.0`）见 [`docs/upgrading-memory-system.md`](docs/upgrading-memory-system.md)；目标项目升级前先核对 `.memory/VERSION`，手动合并，不自动重写历史记忆。
 
 ## 目标项目的适配步骤（手动复制）
 
@@ -91,18 +94,20 @@ vibecoding-startup/
 3. **复制 `.memory/`** 到项目根目录。`.memory/` **必须随代码提交**，不要加入 `.gitignore`；包含 `rules.md`、`state/pending.md`、`decisions/TEMPLATE.md`、`devlog/TEMPLATE.md`、`handoffs/{README,TEMPLATE}.md`、`incidents/{README,TEMPLATE}.md`、`archive/{README,INDEX}.md`。日期类文件使用 `YYYY/MM/YYYYMMDD-<slug>.md` 分片。
 4. **复制 `.markdownlint-cli2.jsonc`**：若目标项目已有配置，合并 globs（确保包含 `.memory/**/*.md` 与 `.opencode/commands/*.md`）与规则，并按项目裁剪 `ignores`（模板预置 `node_modules/**`、`dist/**`、`build/**`、`.venv/**`、`coverage/**`）。
 5. **复制 `.betterleaksignore`**：Betterleaks 精确值指纹忽略列表（基线仅含注释，配合可选安全增强工具 `betterleaks` 使用）；若目标项目已有同名文件，合并保留条目，不要覆盖。可接受字串的处理见 `doc/ai-development-workflow.md` 第 10.4 节。
-6. **复制 `doc/ai-development-workflow.md`、`doc/memory-audit-snippets.md` 与 `ENVIRONMENT_CHECKLIST.md`**：通用指南、可选只读审计片段与检查清单，其中的项目特定部分以 `TODO(project)` 占位注释标注。
-7. **复制 `AGENTS.md`**：
+6. **复制 `scripts/session-check.ps1`（可选参考）**：默认以 PowerShell 7+ 提供的会话启动/收尾一键检查脚本范本；目标项目按自己的路径、工具链（测试/构建/lint/发布）与可用工具裁剪，或按实际环境改写为其他 shell / 拆分为启动与收尾脚本。它只是可选参考，不强制安装 Betterleaks 等可选工具，详见 `doc/ai-development-workflow.md` 第 5.4 节。
+7. **复制 `doc/ai-development-workflow.md`、`doc/memory-audit-snippets.md` 与 `ENVIRONMENT_CHECKLIST.md`**：通用指南、可选只读审计片段与检查清单，其中的项目特定部分以 `TODO(project)` 占位注释标注。
+8. **复制 `AGENTS.md`**：
    - 目标项目没有 `AGENTS.md`：直接复制；
    - 已有 `AGENTS.md`：**不要覆盖**，把模板中的「记忆写入权限」「Agent 记忆（`.memory/`）」与「提交规范（`/commit`）」三节合并进去，并保留项目原有内容。
-8. **让 agent 分析仓库并填写占位**：把 [`docs/adapt-to-project.md`](docs/adapt-to-project.md) 中的提示词交给目标项目的 agent。**适配前先亲自选择记忆写入权限等级（`L0`–`L3`，默认 `L2`）**，让 agent 写入 `AGENTS.md`「记忆写入权限」；不要默认接受更高 AI 主动权，agent 也不得擅自提高等级。随后完成 `AGENTS.md` 项目章节、`.memory/state/current.md`「项目现状」、`.memory/state/verify.md` 检查命令、`.memory/index.md` 相关文档、`doc/ai-development-workflow.md`、`ENVIRONMENT_CHECKLIST.md` 项目工具、`.markdownlint-cli2.jsonc` `ignores` 中的 `TODO(project)` 内容。
-9. **验证**：
-   - 在 OpenCode TUI 执行 `/reload`，确认 `/` 列表包含 `recap`、`resume`、`remember`、`checkpoint`、`memory-audit`、`commit`；
-   - 运行 `/memory-audit`（可选 `/memory-audit succession` 做继任演练）；
-   - 若已安装 `betterleaks`（可选），按 `doc/ai-development-workflow.md` 第 10.4 节先运行泄露扫描（0 通过，1 停止并只报告位置，2 工具错误；可接受字串由用户确认后最小范围放行）；未安装可跳过；
-   - 运行 `markdownlint-cli2` 与 `lychee --offline --no-progress doc/ai-development-workflow.md .memory/README.md`（工具缺失可跳过）；
-   - 用 `rg --hidden --no-ignore -n 'TODO\(project\)' AGENTS.md .memory doc ENVIRONMENT_CHECKLIST.md` 确认没有未处理占位（保留的需说明原因）；
-   - 可按 `ENVIRONMENT_CHECKLIST.md` 做一次只读环境检查（核心项须通过，质量/安全增强/可选工具缺失为 `INFO`）。
+9. **让 agent 分析仓库并填写占位**：把 [`docs/adapt-to-project.md`](docs/adapt-to-project.md) 中的提示词交给目标项目的 agent。**适配前先亲自选择记忆写入权限等级（`L0`–`L3`，默认 `L2`）**，让 agent 写入 `AGENTS.md`「记忆写入权限」；不要默认接受更高 AI 主动权，agent 也不得擅自提高等级。随后完成 `AGENTS.md` 项目章节、`.memory/state/current.md`「项目现状」、`.memory/state/verify.md` 检查命令、`.memory/index.md` 相关文档、`doc/ai-development-workflow.md`、`ENVIRONMENT_CHECKLIST.md` 项目工具、`.markdownlint-cli2.jsonc` `ignores` 与项目本地化会话脚本中的 `TODO(project)` 内容。
+10. **验证**：
+    - 在 OpenCode TUI 执行 `/reload`，确认 `/` 列表包含 `recap`、`resume`、`remember`、`checkpoint`、`memory-audit`、`commit`；
+    - 运行 `/memory-audit`（可选 `/memory-audit succession` 做继任演练）；
+    - 若已安装 `betterleaks`（可选），按 `doc/ai-development-workflow.md` 第 10.4 节先运行泄露扫描（0 通过，1 停止并只报告位置，2 工具错误；可接受字串由用户确认后最小范围放行）；未安装可跳过；
+    - 若项目已本地化会话脚本，运行 `pwsh -NoProfile -File scripts/session-check.ps1`（或等价项目命令；可选工具缺失 `SKIP`，检查失败 `FAIL` 并退出码 1）；
+    - 运行 `markdownlint-cli2` 与 `lychee --offline --no-progress doc/ai-development-workflow.md .memory/README.md`（工具缺失可跳过）；
+    - 用 `rg --hidden --no-ignore -n 'TODO\(project\)' AGENTS.md .memory doc ENVIRONMENT_CHECKLIST.md` 确认没有未处理占位（保留的需说明原因）；
+    - 可按 `ENVIRONMENT_CHECKLIST.md` 做一次只读环境检查（核心项须通过，质量/安全增强/可选工具缺失为 `INFO`）。
 
 > **隐藏目录提醒**：`.memory/` 与 `.opencode/` 以点开头，`template/` 下的这两个目录在文件管理器中可能默认隐藏。复制时请显示隐藏文件；PowerShell 用 `Get-ChildItem -Force`，检索记忆推荐 `rg --hidden --no-ignore -n "关键字" .memory`（`rg` 默认跳过隐藏目录，且 `.gitignore` 仍可能过滤结果）。
 
@@ -140,7 +145,8 @@ vibecoding-startup/
 - **6 个项目命令**（均 `subagent: false`，不使用 shell 块）：`/recap`、`/resume`、`/remember`、`/checkpoint`、`/memory-audit`、`/commit`。用户显式触发始终有效；在 L2/L3 下 agent 也可按 `AGENTS.md` 权限等级在触发点主动执行对应写入流程（无需用户输入命令），`/resume` 始终只读汇报。高频命令（`/remember`、`/checkpoint`、`/commit`）只保留触发句，详细规则在 `AGENTS.md`；低频流程命令保留详细步骤。`/checkpoint` 只覆写 `state/current.md`「当前焦点」；`/memory-audit` 支持可选继任演练（`/memory-audit succession`，须新会话/独立 agent，按加载预算与 7 问、文件映射输出 PASS/PARTIAL/FAIL、加载量与缺口；同会话只能记为文档走查）。
 - **设计哲学与产物边界**：完整设计依据仅保存在本仓库 `docs/memory-system-design-philosophy.md`，供模板维护者参考，**不随 `template/` 分发**；目标项目拿到的模板是自包含产物（运行规则与精简设计要点内嵌于模板，仅保留无链接的上游提示），不再复制哲学副本，避免双源漂移。
 - **`/commit` 按已声明规范提交**：项目已有明确提交约定时直接执行 `AGENTS.md`「提交规范（`/commit`）」，提交约定在适配阶段一次性确认并写入 `AGENTS.md`，运行期不探测历史提交风格；新仓库或尚未约定时默认使用 Conventional Commits 英文类型前缀 + 简体中文主题/正文。推荐顺序：先 `/commit` 代码，再按等级固化交接（用户 `/recap` 或 L2/L3 自动），最后 `/commit` 记忆。
-- **泄露扫描（可选安全增强）**：模板以 Betterleaks v2+ 为工具基线，验证/提交门禁中放在 `markdownlint` 等质量检查之前；记忆与命令目录扫描放在写入/验证前，暂存区扫描放在 `/commit` 前。命令必须带 `--redact --no-banner --validate=false --analyze=false`，不要直接扫描 `.`（会包含 `.git`），不要用 `-v`/`-a`（可能向 provider 发送凭据）。命中时只报告路径/行号/规则 ID 并停止；疑似真实凭据建议轮换/撤销并移除；可接受字串（测试夹具、文档示例、占位符等）必须由用户确认后按最小范围放行（单行 `betterleaks:allow`，多处或无法改行时写 `.betterleaksignore` 精确值指纹并显式 `--ignore-file`，最后才考虑项目自维护 `.betterleaks.toml` 路径过滤），AI 不得自行判定或添加忽略；完整流程见 `doc/ai-development-workflow.md` 第 10.4 节。
+- **会话启动/收尾脚本（项目本地化建议）**：会话开始与收尾高频重复的检查建议封装为项目本地化脚本，减少 agent 逐条调用工具的次数；模板默认以 **PowerShell 7+** 提供参考 `scripts/session-check.ps1`（不绑定 shell，项目可按实际环境改写/拆分）。脚本只读、不自动 commit/push/修复，输出 `PASS`/`FAIL`/`SKIP`：缺失可选工具（Betterleaks、markdownlint、lychee）`SKIP`，核心工具缺失或检查失败 `FAIL`，退出码 `0` 无失败/`1` 有失败；Betterleaks 命中按第 10.4 节处理。建议覆盖 git 状态与 `git diff --check`、可选 Betterleaks（记忆/命令与暂存区）、markdownlint、lychee（活动文档 + 排除 `.memory/archive` 全仓库）、占位检查及项目测试/构建/lint；详见 `doc/ai-development-workflow.md` 第 5.4 节。
+- **泄露扫描（可选安全增强）**：模板以 Betterleaks v2+ 为工具基线，验证/提交门禁中放在 `markdownlint` 等质量检查之前；记忆与命令目录扫描放在写入/验证前，暂存区扫描放在 `/commit` 前。命令必须带 `--redact --no-banner --validate=false --analyze=false`（自动化或希望静默输出时可加 `--log-level warn`，只抑制 `INF` 日志且不改变退出码；`betterleaks -V` 输出裸 SemVer 如 `2.0.3`），不要直接扫描 `.`（会包含 `.git`），不要用 `-v`/`-a`（可能向 provider 发送凭据）。命中时只报告路径/行号/规则 ID 并停止；疑似真实凭据建议轮换/撤销并移除；可接受字串（测试夹具、文档示例、占位符等）必须由用户确认后按最小范围放行（单行 `betterleaks:allow`，多处或无法改行时写 `.betterleaksignore` 精确值指纹并显式 `--ignore-file`，最后才考虑项目自维护 `.betterleaks.toml` 路径过滤），AI 不得自行判定或添加忽略；完整流程见 `doc/ai-development-workflow.md` 第 10.4 节。
 - **环境检查分级**：核心必需（OpenCode 二选一、Git、ripgrep）缺失为 `FAIL`；质量工具（Node/npm、`markdownlint-cli2`、`lychee`）缺失为 `INFO`、已安装但检查失败为 `FAIL`；安全增强（可选推荐：`betterleaks`）缺失为 `INFO`，已安装但扫描错误或命中疑似泄漏为 `FAIL`（只报告位置并提示处理，不自行修复）；可选工具（`yq`、`glow`、`delta`、`fzf`）为 `INFO`。
 - **项目特定内容只给占位**：`AGENTS.md` 的项目速览/不变量/仓库地图/任务入口等、`.memory/state/verify.md` 的检查命令、`.memory/state/current.md` 的项目现状、`.memory/index.md` 的相关文档、指南与检查清单中的项目工具链，均用 `TODO(project)` 注释标注，由适配步骤中的 agent 分析后填写。
 - **范围之外**：不做全局命令安装/命名空间（若项目已有同名命令，按项目自身模式处理）、不做插件、不做上下文比例自动提醒；核心是用户可控的写入权限、可审查的仓库记忆与渐进式读取。

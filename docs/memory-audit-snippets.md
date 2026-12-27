@@ -274,7 +274,7 @@ sys.exit(1 if errors else 0)
 
 ```powershell
 # 若已安装 betterleaks v2+（可选；0 通过，1 疑似泄漏，2 工具/扫描错误；若 .betterleaksignore 不存在则省略该参数）
-betterleaks fs .memory .opencode/commands --redact --no-banner --validate=false --analyze=false --ignore-file .betterleaksignore
+betterleaks fs .memory .opencode/commands --redact --no-banner --log-level warn --validate=false --analyze=false --ignore-file .betterleaksignore
 git check-ignore -v .memory
 rg --hidden --no-ignore -n -i "(api[_-]?key|token|secret|password|authorization|bearer|private[ _-]?key)" .memory .opencode/commands
 ```

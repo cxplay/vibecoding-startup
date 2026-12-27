@@ -324,6 +324,23 @@ agent 只读汇报状态 → 核对 git/事故 → 用户确认后执行下一�
 - 新会话开始 → `/resume <交接路径或 task>`（或 `@` 交接文档）
 - 一次工作完成准备提交 → `/commit`（按 `AGENTS.md` 已声明规范，按主题拆分为原子提交，不 push）
 - 几周后记忆变乱/怀疑过期/合并分支后 → `/memory-audit`
+- 会话开始/收尾需要批量检查现状 → 运行项目本地化会话脚本（如 `scripts/session-check.ps1`，见 5.4 节）
+
+### 5.4 高频启动/收尾脚本（项目适配建议）
+
+会话开始与收尾经常重复执行同一组检查（git 状态、Betterleaks、markdownlint、链接检查、占位检查、项目测试/构建等）。建议目标项目把这类高频调用封装为**项目本地化脚本工具**（模板默认以 **PowerShell 7+** 为 shell 环境提供参考 `scripts/session-check.ps1`；其他 shell 可按同一契约实现），让 agent 一次调用完成多项检查，减少工具调用次数，并把项目工具链约定固化下来。
+
+- **定位**：`scripts/session-check.ps1` 是可复制、可裁剪的参考脚本，不是核心必需依赖；项目可按自身实施环境改用 bash/zsh/make 等，或拆分为启动/收尾两个脚本。
+- **建议覆盖的检查**：`git status --short --branch`、`git diff --check`、可选的 Betterleaks 记忆/命令与暂存区扫描（统一 `--redact --no-banner --log-level warn --validate=false --analyze=false` 与 `.betterleaksignore`）、`markdownlint-cli2`、`lychee --offline`（活动文档 + 排除 `.memory/archive` 的仓库扫描）、`TODO(project)` 占位检查；按项目补充测试/构建/类型检查/lint/版本等高频项目命令。
+- **状态与退出码**：输出 `PASS`/`FAIL`/`SKIP`；缺失的可选工具（`betterleaks`、`markdownlint-cli2`、`lychee`）应 `SKIP`，核心工具缺失或检查失败应 `FAIL`；退出码 `0` 表示无 `FAIL`（可有 `SKIP`），`1` 表示存在 `FAIL`。脚本只读检查，不自动 commit/push、不自动修复，输出不得复述疑似秘密内容。
+- **使用时机**：会话开始 `/resume` 后可运行一次确认现状；提交前、`/recap` 或结束会话前运行一次作为收尾检查。agent 直接运行脚本并读取其汇总与退出码；若项目没有该脚本或当前环境不适用，回退到 `AGENTS.md`/`.memory/state/verify.md` 中的最小检查命令，不因缺少脚本阻塞核心闭环。
+- **调用示例**（在项目根执行）：
+
+  ```powershell
+  pwsh -NoProfile -File scripts/session-check.ps1
+  ```
+
+  可选开关（如 `-SkipBetterleaks`、`-SkipGit`）按项目实际脚本定义；Betterleaks 命中时按第 10.4 节处理，不自行放行。项目本地化时把脚本中的 `doc/`、工具检查清单与占位检索路径改成自己的实际路径。
 
 ## 6. 交接文档与任务模型
 
@@ -395,6 +412,7 @@ AI 负责执行与整理，人类负责目标、取舍、验收、**选择记忆
   - 是否触碰 `AGENTS.md` 中记录的不变量（`.memory/state/verify.md` 是检查提示与命令，不是权威源）；
   - 是否同步更新权威文档、测试与相关入口；
   - 是否验证通过（以项目约定的测试/lint/构建命令为准）；
+  - 项目本地化启动/收尾脚本是否保持只读（不提交/不推送/不自动修复），失败时是否按报告处理而不是绕过；
   - 提交前若已安装 `betterleaks`，是否按第 10.4 节先做泄露扫描并正确处理命中（真实凭据停止处理；可接受字串由用户确认后最小范围放行，不自行忽略）；
   - `.memory/` 是否误写秘密、把猜测写成结论、写入无关紧要的细节或未标注的 `[inferred]`/`[suggested]`；
   - `rules.md`/`decisions/` 的范围、证据、最后验证时间是否仍匹配，失效条目是否保留历史；
@@ -433,6 +451,7 @@ AI 负责执行与整理，人类负责目标、取舍、验收、**选择记忆
 - `doc/ai-development-workflow.md`：本指南。
 - `ENVIRONMENT_CHECKLIST.md`：环境只读检查清单。
 - `.betterleaksignore`：Betterleaks 精确值指纹忽略列表（模板基线仅含注释）；只登记经用户确认的可接受字串，扫描时显式传 `--ignore-file .betterleaksignore`，处理流程见 10.4 节。
+- `scripts/session-check.ps1`：可选的项目本地化会话启动/收尾参考脚本（默认 PowerShell 7+，可按项目环境改写/拆分或换成其他 shell，见 5.4 节）。
 
 ### 10.2 核心运行时与通用工具
 
@@ -469,23 +488,23 @@ AI 负责执行与整理，人类负责目标、取舍、验收、**选择记忆
 
 ### 10.4 泄露扫描与可接受字串处理（Betterleaks）
 
-泄露扫描是 AI 开发工作流的**可选安全增强**，不是核心闭环依赖：未安装 `betterleaks` 时跳过并在环境检查记 `INFO`，`/memory-audit` 仍可用 `rg` 正则兜底。模板以 **Betterleaks v2+** 为工具基线；默认扫描只做本地检测，发现结果默认打印明文，`-v`/`--validate` 与 `-a`/`--analyze` 会联系 provider（可能发送检测到的凭据），**禁止在常规扫描中使用**；版本查询用 `-V`。所有扫描命令必须带 `--redact --no-banner --validate=false --analyze=false`，强制脱敏并防止环境变量意外开启校验/分析。
+泄露扫描是 AI 开发工作流的**可选安全增强**，不是核心闭环依赖：未安装 `betterleaks` 时跳过并在环境检查记 `INFO`，`/memory-audit` 仍可用 `rg` 正则兜底。模板以 **Betterleaks v2+** 为工具基线；默认扫描只做本地检测，发现结果默认打印明文，`-v`/`--validate` 与 `-a`/`--analyze` 会联系 provider（可能发送检测到的凭据），**禁止在常规扫描中使用**；版本查询用 `-V`（输出为裸 SemVer，如 `2.0.3`，没有命令名前缀，自动化按裸 SemVer 解析主版本 ≥ 2）。所有扫描命令必须带 `--redact --no-banner --validate=false --analyze=false`，强制脱敏并防止环境变量意外开启校验/分析；自动化或希望静默输出时再加 `--log-level warn`（仅抑制 `INF` 级别的 `starting scan`/`scanned` 日志，保留 `WRN`/`ERROR`，退出码语义不变；需要查看扫描日志时去掉该参数）。
 
 **时机与顺序**：在验证/提交门禁中放在 `markdownlint-cli2` 等质量检查**之前**，先暴露安全问题并 fail-fast；环境检查清单则作为独立检查项报告，不因该项失败跳过其他检查。记忆写入的硬边界仍是 `AGENTS.md` 的首道防线，泄露扫描用于写入后、提交前兜底。
 
 - 记忆/命令目录（写入记忆后、验证或环境检查）：
 
   ```powershell
-  betterleaks fs .memory .opencode/commands --redact --no-banner --validate=false --analyze=false --ignore-file .betterleaksignore
+  betterleaks fs .memory .opencode/commands --redact --no-banner --log-level warn --validate=false --analyze=false --ignore-file .betterleaksignore
   ```
 
-  - 若项目尚未创建 `.betterleaksignore`，省略 `--ignore-file`；若项目需路径/模式级过滤，使用项目自维护的 `.betterleaks.toml` 并显式加 `--config .betterleaks.toml`（模板不预置该配置）。
+  - 若项目尚未创建 `.betterleaksignore`，省略 `--ignore-file`；若项目需路径/模式级过滤，使用项目自维护的 `.betterleaks.toml` 并显式加 `--config .betterleaks.toml`（模板不预置该配置）；需要查看 `INF` 扫描日志时去掉 `--log-level warn`。
   - **不要直接扫描当前目录 `fs .`**：Betterleaks `fs` 默认会把 `.git` 也扫入；全仓库扫描需在项目配置的 `prefilter` 中排除 `.git` 后显式传入 `--config`。
 - 暂存区（`/commit` 前可选门禁，PowerShell 可直接运行）：
 
   ```powershell
   git diff --cached --no-ext-diff --no-textconv --no-color --src-prefix=a/ --dst-prefix=b/ |
-    betterleaks stdin --git-diff --redact --no-banner --validate=false --analyze=false --ignore-file .betterleaksignore
+    betterleaks stdin --git-diff --redact --no-banner --log-level warn --validate=false --analyze=false --ignore-file .betterleaksignore
   ```
 
   - Bash hook 需 `set -o pipefail`，PowerShell 也应先确认 `git diff` 成功（或先保存 diff 再单独扫描），避免上游失败被当成空 diff 通过。
@@ -529,7 +548,7 @@ Get-Content -Raw -Encoding UTF8 .memory\index.md
 ### 10.6 新环境恢复步骤与验收
 
 1. 安装 OpenCode Desktop/CLI，确保 `opencode-cli`（或 `opencode`）在 PATH 中：`opencode-cli --version`。
-2. 克隆仓库，确认 `opencode.json(c)`（或 `.opencode/opencode.json(c)`）、`.opencode/commands/*.md`、`.memory/`、`AGENTS.md`、`doc/ai-development-workflow.md`、`ENVIRONMENT_CHECKLIST.md`、`.betterleaksignore` 均存在。
+2. 克隆仓库，确认 `opencode.json(c)`（或 `.opencode/opencode.json(c)`）、`.opencode/commands/*.md`、`.memory/`、`AGENTS.md`、`doc/ai-development-workflow.md`、`ENVIRONMENT_CHECKLIST.md`、`.betterleaksignore`、`scripts/session-check.ps1`（参考脚本，按项目本地化）均存在。
 3. 安装核心工具 Git、ripgrep；按需安装质量工具（Node/npm、`markdownlint-cli2`、`lychee`）、安全增强（可选推荐：`betterleaks`）与 10.3 节可选工具；修改 PATH 后重开终端，并重启 OpenCode 服务/应用使其重新继承环境变量。
 4. 运行验证命令（按实际安装的命令名替换；核心项失败需修复，质量/安全/可选工具缺失可跳过）：
 
@@ -539,11 +558,11 @@ Get-Content -Raw -Encoding UTF8 .memory\index.md
    rg --version
    markdownlint-cli2 --help   （若已安装）
    lychee --version           （若已安装）
-   betterleaks -V             （若已安装；v2+）
+   betterleaks -V             （若已安装；输出裸 SemVer 如 2.0.3，主版本 ≥ 2）
    ```
 
 5. 打开 OpenCode，检查项目配置已加载（自动 compaction 关闭、项目 permissions 拒绝 `git push`），`/` 列表包含 `recap`、`resume`、`remember`、`checkpoint`、`memory-audit`、`commit`；必要时在 TUI 执行 `/reload`。
-6. 把根目录 [`ENVIRONMENT_CHECKLIST.md`](../ENVIRONMENT_CHECKLIST.md) 交给 agent 做只读验收；全部核心必需项 `PASS` 后再试运行 `/memory-audit` 或 `/checkpoint 环境恢复验证`，确认能够读写 `.memory/` 且未把秘密写入仓库（若已安装 `betterleaks`，可按第 10.4 节先扫描 `.memory .opencode/commands`）；可选运行 `/memory-audit succession` 做一次继任演练检查可继承性。
+6. 把根目录 [`ENVIRONMENT_CHECKLIST.md`](../ENVIRONMENT_CHECKLIST.md) 交给 agent 做只读验收；全部核心必需项 `PASS` 后再试运行 `/memory-audit` 或 `/checkpoint 环境恢复验证`，确认能够读写 `.memory/` 且未把秘密写入仓库（若已安装 `betterleaks`，可按第 10.4 节先扫描 `.memory .opencode/commands`；项目已本地化脚本时可运行 `pwsh -NoProfile -File scripts/session-check.ps1` 汇总检查，见 5.4 节）；可选运行 `/memory-audit succession` 做一次继任演练检查可继承性。
 
 ## 11. 相关文件
 
@@ -558,3 +577,4 @@ Get-Content -Raw -Encoding UTF8 .memory\index.md
 - [`.memory/state/current.md`](../.memory/state/current.md)、[`.memory/state/verify.md`](../.memory/state/verify.md) 与 [`.memory/state/pending.md`](../.memory/state/pending.md)：项目级当前焦点、修改前检查清单与待确认草稿
 - [`doc/memory-audit-snippets.md`](memory-audit-snippets.md)：可选只读机械审计片段（不替代 `/memory-audit` 语义审查）
 - [`ENVIRONMENT_CHECKLIST.md`](../ENVIRONMENT_CHECKLIST.md)：只读环境检查清单
+- [`scripts/session-check.ps1`](../scripts/session-check.ps1)：可选的项目本地化会话启动/收尾参考脚本（PowerShell 7+，见 5.4 节）
