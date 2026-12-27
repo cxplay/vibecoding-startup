@@ -1,8 +1,8 @@
 # vibecoding-startup
 
-面向 OpenCode（V2）的通用 agent 工作流启动模板：把**仓库内手动 agent 记忆**（`.memory/`）、项目命令（`.opencode/commands/`）、提交规范与环境检查清单做成可复制到任意项目的模板。核心目标是**手动、可审查、可版本管理**的上下文管理，替代不可控的会话自动压缩。
+面向 OpenCode（V2）的通用 agent 工作流启动模板：把**仓库内可配置写入权限等级（默认 L2）的 agent 记忆**（`.memory/`）、项目命令（`.opencode/commands/`）、提交规范与环境检查清单做成可复制到任意项目的模板。核心目标是**由用户控制权限边界、可审查、可版本管理**的上下文管理，替代不可控的会话自动压缩。
 
-> 这是**模板仓库**：`template/` 下的内容按目标项目根目录布局组织，供手动复制/合并；本仓库自身不是目标项目。模板不绑定语言、框架或项目架构，项目特定内容以「待填写」占位，由目标项目的 agent 或人分析仓库后补全。
+> 这是**模板仓库**：`template/` 下的内容按目标项目根目录布局组织，供手动复制/合并；本仓库自身不是目标项目。模板不绑定语言、框架或项目架构，项目特定内容以 `TODO(project)` 项目占位注释标注，由目标项目的 agent 或人分析仓库后补全。
 
 ## 包含什么
 
@@ -12,68 +12,97 @@ vibecoding-startup/
 ├── docs/
 │   └── adapt-to-project.md            目标项目适配提示词（交给 agent 填写占位）
 └── template/                          复制到目标项目根目录的内容
-    ├── opencode.json                  OpenCode 项目配置（禁用自动 compaction）
-    ├── AGENTS.md                      agent 指南模板（通用工作流 + 项目待填写章节）
+    ├── opencode.json                  OpenCode 项目配置（禁用自动 compaction、拒绝 git push）
+    ├── AGENTS.md                      agent 指南模板（含记忆写入权限等级，默认 L2；通用工作流 + 项目占位章节）
     ├── .markdownlint-cli2.jsonc       Markdown lint 配置（覆盖 .memory 与命令模板）
-    ├── ENVIRONMENT_CHECKLIST.md       只读环境检查清单模板
+    ├── ENVIRONMENT_CHECKLIST.md       只读环境检查清单模板（核心/质量/可选工具分级）
     ├── doc/
     │   └── ai-development-workflow.md 人类开发者操作指南（手动记忆工作流）
     ├── .opencode/
     │   └── commands/
     │       ├── recap.md              /recap：固化会话为交接文档
-    │       ├── resume.md             /resume：读取交接与状态后继续
-    │       ├── remember.md           /remember：随手固化结论
-    │       ├── checkpoint.md         /checkpoint：中途轻量快照
+    │       ├── resume.md             /resume：读取交接与状态，核对后只汇报（确认再执行）
+    │       ├── remember.md           /remember：随手固化结论或事故记录
+    │       ├── checkpoint.md         /checkpoint：只覆写 current.md 当前焦点的轻量快照
     │       ├── memory-audit.md       /memory-audit：审计记忆库
     │       └── commit.md             /commit：原子拆分提交（先探测仓库约定）
     └── .memory/
-        ├── README.md                 记忆约定、命令、写入路由、为何禁用自动压缩
-        ├── index.md                  决策 / devlog / handoff 索引
-        ├── decisions/                决策记录（ADR，一决策一文件）
-        ├── devlog/                   按日期追加的开发流水
+        ├── README.md                 写入权限等级（默认 L2）、任务模型、日期分片、为何禁用自动压缩
+        ├── index.md                  导航：当前状态入口 + 决策表 + 活动交接表
+        ├── decisions/
+        │   ├── TEMPLATE.md           决策模板
+        │   └── YYYY/MM/YYYYMMDD-<slug>.md
+        ├── devlog/
+        │   ├── TEMPLATE.md           开发日志与排障证据模板（单主题元数据）
+        │   └── YYYY/MM/YYYYMMDD-<slug>.md
+        ├── incidents/
+        │   ├── README.md             事故边界（debug ≠ incident）与维护约定
+        │   ├── TEMPLATE.md           事故模板
+        │   └── YYYY/MM/YYYYMMDD-<slug>.md
         ├── handoffs/
-        │   └── README.md             交接文档规范
+        │   ├── README.md             交接文档规范与任务模型
+        │   ├── TEMPLATE.md           交接文档模板
+        │   └── YYYY/MM/YYYYMMDD-<slug>.md
         └── state/
-            ├── current.md            当前状态（项目现状待填写，其余为结构模板）
-            ├── verify.md             修改前必读的不变量清单（项目不变量待填写）
+            ├── current.md            项目现状 + 当前焦点指针（项目现状为占位）
+            ├── verify.md             工作流检查清单 + AGENTS.md 不变量链接与检查命令
             └── open-issues.md        未决问题与已知漂移
 ```
 
 ## 目标项目的适配步骤（手动复制）
 
-1. **合并 `opencode.json`**：若目标项目没有该文件，直接复制；若已有 `opencode.json`/`opencode.jsonc`，**不要覆盖**，只合并：
+1. **合并 `opencode.json`**：若目标项目没有该文件，直接复制；若已有 `opencode.json`/`opencode.jsonc`/`.opencode/opencode.json(c)`，**不要覆盖**，只合并两个字段：
 
    ```json
-   "compaction": { "auto": false }
+   "compaction": { "auto": false },
+   "permissions": [
+     { "action": "shell", "resource": "git push *", "effect": "deny" }
+   ]
    ```
 
-   该设置禁用 OpenCode 自动压缩。
+   前者禁用 OpenCode 自动压缩，后者在工具层拒绝 `git push`。注意 `.opencode/opencode.json(c)` 优先级高于根目录配置；若存在多个配置文件，请把字段合并到实际生效的那个。
 2. **复制 `.opencode/commands/`**：6 个命令模板。若目标项目已有同名命令（例如已有 `/recap`），说明其已有自己的模式，请按需保留或手工合并，不要盲目覆盖。
-3. **复制 `.memory/`** 到项目根目录。`.memory/` **必须随代码提交**，不要加入 `.gitignore`；`decisions/`、`devlog/` 中的 `.gitkeep` 可在产生首条记录后删除。
-4. **复制 `.markdownlint-cli2.jsonc`**：若目标项目已有配置，合并 globs（确保包含 `.memory/**/*.md` 与 `.opencode/commands/*.md`）与规则，并按项目调整 `ignores`。
-5. **复制 `doc/ai-development-workflow.md` 与 `ENVIRONMENT_CHECKLIST.md`**：通用指南与检查清单，其中的项目特定部分同样以占位标注。
+3. **复制 `.memory/`** 到项目根目录。`.memory/` **必须随代码提交**，不要加入 `.gitignore`；包含 `decisions/TEMPLATE.md`、`devlog/TEMPLATE.md`、`handoffs/{README,TEMPLATE}.md`、`incidents/{README,TEMPLATE}.md`。日期类文件使用 `YYYY/MM/YYYYMMDD-<slug>.md` 分片。
+4. **复制 `.markdownlint-cli2.jsonc`**：若目标项目已有配置，合并 globs（确保包含 `.memory/**/*.md` 与 `.opencode/commands/*.md`）与规则，并按项目裁剪 `ignores`（模板预置 `node_modules/**`、`dist/**`、`build/**`、`.venv/**`、`coverage/**`）。
+5. **复制 `doc/ai-development-workflow.md` 与 `ENVIRONMENT_CHECKLIST.md`**：通用指南与检查清单，其中的项目特定部分以 `TODO(project)` 占位注释标注。
 6. **复制 `AGENTS.md`**：
    - 目标项目没有 `AGENTS.md`：直接复制；
-   - 已有 `AGENTS.md`：**不要覆盖**，把模板中的「Agent 记忆（`.memory/`）」与「提交规范（`/commit`）」两节合并进去，并保留项目原有内容。
-7. **让 agent 分析仓库并填写占位**：把 [`docs/adapt-to-project.md`](docs/adapt-to-project.md) 中的提示词交给目标项目的 agent，完成 `AGENTS.md`、`.memory/state/*`、`.memory/index.md`、`doc/ai-development-workflow.md`、`ENVIRONMENT_CHECKLIST.md`、`.markdownlint-cli2.jsonc` 中「待填写」内容。
+   - 已有 `AGENTS.md`：**不要覆盖**，把模板中的「记忆写入权限」「Agent 记忆（`.memory/`）」与「提交规范（`/commit`）」三节合并进去，并保留项目原有内容。
+7. **让 agent 分析仓库并填写占位**：把 [`docs/adapt-to-project.md`](docs/adapt-to-project.md) 中的提示词交给目标项目的 agent。**适配前先亲自选择记忆写入权限等级（`L0`–`L3`，默认 `L2`）**，让 agent 写入 `AGENTS.md`「记忆写入权限」；不要默认接受更高 AI 主动权，agent 也不得擅自提高等级。随后完成 `AGENTS.md` 项目章节、`.memory/state/current.md`「项目现状」、`.memory/state/verify.md` 检查命令、`.memory/index.md` 相关文档、`doc/ai-development-workflow.md`、`ENVIRONMENT_CHECKLIST.md` 项目工具、`.markdownlint-cli2.jsonc` `ignores` 中的 `TODO(project)` 内容。
 8. **验证**：
    - 在 OpenCode TUI 执行 `/reload`，确认 `/` 列表包含 `recap`、`resume`、`remember`、`checkpoint`、`memory-audit`、`commit`；
    - 运行 `/memory-audit`；
-   - 运行 `markdownlint-cli2` 与 `lychee --offline --no-progress doc/ai-development-workflow.md .memory/README.md`；
-   - 可按 `ENVIRONMENT_CHECKLIST.md` 做一次只读环境检查。
+   - 运行 `markdownlint-cli2` 与 `lychee --offline --no-progress doc/ai-development-workflow.md .memory/README.md`（工具缺失可跳过）；
+   - 用 `rg --hidden --no-ignore -n 'TODO\(project\)' AGENTS.md .memory doc ENVIRONMENT_CHECKLIST.md` 确认没有未处理占位（保留的需说明原因）；
+   - 可按 `ENVIRONMENT_CHECKLIST.md` 做一次只读环境检查（核心项须通过，质量/可选工具缺失为 `INFO`）。
 
-> **隐藏目录提醒**：`.memory/` 与 `.opencode/` 以点开头，`template/` 下的这两个目录在文件管理器中可能默认隐藏。复制时请显示隐藏文件；PowerShell 用 `Get-ChildItem -Force`，检索记忆用 `rg --hidden .memory` 或显式路径。
+> **隐藏目录提醒**：`.memory/` 与 `.opencode/` 以点开头，`template/` 下的这两个目录在文件管理器中可能默认隐藏。复制时请显示隐藏文件；PowerShell 用 `Get-ChildItem -Force`，检索记忆推荐 `rg --hidden --no-ignore -n "关键字" .memory`（`rg` 默认跳过隐藏目录，且 `.gitignore` 仍可能过滤结果）。
 
 ## 通用设计约定
 
-- **禁用自动 compaction**：`opencode.json` 设置 `"compaction": {"auto": false}`；上下文接近上限时由人/agent 显式 `/recap` 固化记忆后新开会话，手动 compaction 仅作应急。
+- **记忆写入权限等级（默认 L2）**：在适配/初始化时由**用户亲自选择**并写入 `AGENTS.md`「记忆写入权限」（可选 `L0`–`L3`，不改则默认 `L2`）；不要在设置时默认替用户提高 AI 主动权。
+  - `L0 严格手动`：仅用户显式 `/remember`、`/checkpoint`、`/recap` 才写，AI 只提醒/建议。
+  - `L1 确认后写入`：AI 可在触发点提议「目标文件 + 拟写摘要」，用户自然语言确认后写入（无需 slash 命令），未确认不写。
+  - `L2 低风险自动（默认）`：AI 可在触发点自动写入 `state/current.md`、`state/open-issues.md`、有已验证结论的 `devlog/`、`handoffs/`（等效 `/recap`）；`decisions/`、`incidents/` 仍需用户确认或显式命令。
+  - `L3 全面主动`：AI 可在触发点自动按路由写入全部记忆类型。
+  - **优先级**：用户当前会话中的明确指令/禁止 > 本项目等级 > AI 默认行为；用户显式命令在任何等级下始终有效。所有等级硬边界：不自动 commit/push、不删除/改写历史、不写密钥/凭据/大段日志、只写长期有价值的结论（不写推测、过程性防御分析、流水账或无关细节）、无实质新增不写、自动写入后简短汇报。
+- **禁用自动压缩 + 工具层边界**：`opencode.json` 设置 `"compaction": {"auto": false}`，并由 `permissions` 拒绝 `git push`；上下文接近上限时固化记忆（用户显式 `/recap`，或在 L2/L3 下由 agent 按权限等级触发）后新开会话，手动 compaction 仅作应急。来不及 `/recap` 时触发 `/checkpoint` 或从 `git status`/`git diff` + `current.md` 重建现场。
+- **单一任务模型**：所有任务使用唯一 `task: <slug>`；**每个 task 最多只有一份 `status: active` 的 handoff，它就是该任务当前状态**；同一 task 再次 `/recap` 时新 handoff 标 `active`，旧 handoff 标 `status: superseded` + `superseded-by`；轻/重/并行任务只是交接长短与数量不同；`state/current.md` 只保留项目现状和当前焦点指针。
+- **日期类记忆统一分片**：`decisions/`、`devlog/`、`handoffs/`、`incidents/` 使用 `YYYY/MM/YYYYMMDD-<slug>.md`（本地日期，slug 小写英文 kebab-case）；不覆写已有历史文件，冲突加 `-2`/`-3` 后缀。`TEMPLATE.md`/`README.md` 留在分类根目录。
+- **devlog 元数据**：单主题单文件，frontmatter 含 `date`、`title`（一句话摘要）、可选 `task`、`refs`；目录列表和 `rg '^title:' .memory/devlog` 可浏览摘要；不逐条登记到 `index.md`。
+- **incidents 边界**：`debug` 是排查活动，不自动等于 incident；只有满足线上/用户可感知故障、数据/安全/兼容性事故、跨会话无根因需证据链或需要正式复盘时才建案，且按写入权限等级处理（L1 需确认、L2 需用户确认或显式命令、L3 满足标准时可自动创建并汇报）。
 - **记忆写入路由**：
-  - 技术决策/取舍 → `.memory/decisions/NNNN-<slug>.md` + 更新 `.memory/index.md`
-  - 进度/修复/踩坑/验证 → 追加当天 `.memory/devlog/YYYY-MM-DD.md`
+  - 技术决策/取舍 → `.memory/decisions/YYYY/MM/YYYYMMDD-<slug>.md`（按模板）+ 更新 `.memory/index.md` 决策表
+  - 已验证进度/修复/踩坑/验证证据 → `.memory/devlog/YYYY/MM/YYYYMMDD-<slug>.md`（按模板）
+  - 事故/故障案件 → `.memory/incidents/YYYY/MM/YYYYMMDD-<slug>.md`（仅达到标准时）
   - 未决问题/文档漂移 → `.memory/state/open-issues.md`
-  - 当前方向/阻塞/下一步 → 覆写 `.memory/state/current.md`
-  - 只写事实，不确定标「待验证」；不写密钥、token、凭据、大段日志或完整代码。
-- **6 个项目命令**（均 `subagent: false`，不使用 shell 块）：`/recap`、`/resume`、`/remember`、`/checkpoint`、`/memory-audit`、`/commit`。高频命令（`/remember`、`/checkpoint`、`/commit`）只保留触发句，详细规则在 `AGENTS.md`；低频流程命令保留详细步骤，避免长提示词反复进入对话历史。
-- **`/commit` 自动探测仓库约定**：先检查当前仓库的最近提交历史、提交说明与项目文档，沿用最一致的既有约定；若仓库没有提交（新仓库）或无法判断，默认使用 Conventional Commits 英文类型前缀 + 简体中文主题/正文。详细规则见模板 `AGENTS.md`「提交规范（`/commit`）」。
-- **项目特定内容只给占位**：`AGENTS.md` 的项目速览/不变量/仓库地图/任务入口等、`.memory/state/verify.md` 的不变量、`.memory/state/current.md` 的项目现状、指南与检查清单中的项目工具链，均标注「待填写」，由适配步骤中的 agent 分析后填写。
+  - 当前焦点变化 → `.memory/state/current.md`「当前焦点」
+  - 会话交接 → `/recap` 生成 `.memory/handoffs/YYYY/MM/YYYYMMDD-<slug>.md`；`index.md` 活动交接表按 task 登记
+  - 只写事实，不确定标「待验证」；允许脱敏最小证据切片（复现命令/退出码/关键报错 ≤20 行/原始日志路径），不写密钥、token、凭据、大段日志或完整代码。
+- **`index.md` 是导航不是事实源**：只登记决策与活动交接；`devlog/`、`incidents/` 不逐条登记，检索用 `rg --hidden --no-ignore`。
+- **不变量只维护一份**：项目不变量写在 `AGENTS.md`「不可破坏的不变量」；`.memory/state/verify.md` 只保留工作流检查清单、链接与最小检查命令。行为事实以现行代码/测试/权威规格为准，操作约束以 `AGENTS.md` 为准。
+- **6 个项目命令**（均 `subagent: false`，不使用 shell 块）：`/recap`、`/resume`、`/remember`、`/checkpoint`、`/memory-audit`、`/commit`。用户显式触发始终有效；在 L2/L3 下 agent 也可按 `AGENTS.md` 权限等级在触发点主动执行对应写入流程（无需用户输入命令），`/resume` 始终只读汇报。高频命令（`/remember`、`/checkpoint`、`/commit`）只保留触发句，详细规则在 `AGENTS.md`；低频流程命令保留详细步骤。`/checkpoint` 只覆写 `state/current.md`「当前焦点」。
+- **`/commit` 自动探测仓库约定**：先检查当前仓库的最近提交历史、提交说明与项目文档，沿用最一致的既有约定；若仓库没有提交（新仓库）或无法判断，默认使用 Conventional Commits 英文类型前缀 + 简体中文主题/正文。推荐顺序：先 `/commit` 代码，再按等级固化交接（用户 `/recap` 或 L2/L3 自动），最后 `/commit` 记忆。
+- **环境检查分级**：核心必需（OpenCode 二选一、Git、ripgrep）缺失为 `FAIL`；质量工具（Node/npm、`markdownlint-cli2`、`lychee`）缺失为 `INFO`、已安装但检查失败为 `FAIL`；可选工具（`yq`、`glow`、`delta`、`fzf`）为 `INFO`。
+- **项目特定内容只给占位**：`AGENTS.md` 的项目速览/不变量/仓库地图/任务入口等、`.memory/state/verify.md` 的检查命令、`.memory/state/current.md` 的项目现状、`.memory/index.md` 的相关文档、指南与检查清单中的项目工具链，均用 `TODO(project)` 注释标注，由适配步骤中的 agent 分析后填写。
 - **范围之外**：不做全局命令安装/命名空间（若项目已有同名命令，按项目自身模式处理）、不做插件、不做上下文比例自动提醒；核心是手动管理。
