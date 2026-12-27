@@ -2,6 +2,38 @@
 
 本文件记录 `vibecoding-startup` 模板仓库的发布版本与兼容性说明。记忆系统格式使用独立的 `memory_schema` 版本，与模板发布版本 `template_release` 分别演进；具体升级步骤见 [`docs/upgrading-memory-system.md`](docs/upgrading-memory-system.md)。
 
+## [1.1.0] - 2026-12-28
+
+次要版本：`memory_schema` 保持 `1.0.0`；引入以 Betterleaks v2+ 为工具基线的可选泄露扫描工作流与可接受字串处理，新增 `.betterleaksignore` 注释基线。
+
+### 1.1.0 新增与变更
+
+- 模板/根 `doc/ai-development-workflow.md` 新增 10.4「泄露扫描与可接受字串处理（Betterleaks）」：可选安全增强定位、放在 `markdownlint` 等质量检查之前的时机、目录/暂存区只读命令、`--redact --no-banner --validate=false --analyze=false` 强制要求、禁止 `-v`/`-a` 与直接 `fs .`（会包含 `.git`）、退出码 `0`/`1`/`2` 语义；命中时 AI 只报告路径/行号/规则 ID 并停止；可接受字串须用户确认后按最小范围处理（单行 `betterleaks:allow` → `.betterleaksignore` 精确值指纹 → 项目自维护 `.betterleaks.toml` 路径过滤），AI 不得自行判定或添加忽略。
+- 新增根与模板 `.betterleaksignore`（仅注释基线，说明显式 `--ignore-file`、禁止写入真实凭据/原值及生成方式）；README 复制步骤/验证/环境分级与设计约定同步，新增模板文件复制步骤。
+- `ENVIRONMENT_CHECKLIST.md` 根/模板新增「安全增强（可选推荐）`betterleaks`」分级与 **C06a 泄露扫描**（位于 C06 与 C07 Markdown 检查之间；缺失 `INFO`，命中/扫描错误 `FAIL`，只报告位置并提示按工作流第 10.4 节处理；既有 C07–C10 编号保持不变以免记忆引用漂移）；各系统工具检查加入 `betterleaks`，最终报告模板新增安全扫描行。
+- `/memory-audit` 第 11 步与 `memory-audit-snippets.md` 第 4 节：优先调用 `betterleaks`（未安装回退 `rg` 正则），统一只报告位置并提示真实凭据/可接受字串两类处理，不自行放行。
+- `AGENTS.md`（根/模板）工具链与提交规范补充可选泄露扫描；`.memory/state/verify.md`（根/模板）补充扫描条目；根自举验证命令与升级指南校验步骤将泄露扫描放在 `markdownlint` 前。
+- 章节编号调整：隐藏目录检索 10.4 → 10.5、新环境恢复 10.5 → 10.6；`.memory/README.md` 引用同步；升级指南当前版本、README 版本与根/模板 `.memory/VERSION` 更新为 `1.1.0`。
+
+### 目标项目合并矩阵（1.0.5 → 1.1.0）
+
+| 文件 | 变更类型 | 常见已本地化形态 / 建议动作 |
+|---|---|---|
+| `.memory/VERSION` | 元数据 | 仅将 `template_release` 改为 `1.1.0`（`memory_schema` 保持 `1.0.0`） |
+| `.betterleaksignore` | 新增可选基线 | 新项目复制；已有项目可新增仅注释基线，若已有条目则合并保留，不写入真实凭据/原值 |
+| `doc/ai-development-workflow.md` | 文档 | 合并 10.3 更新与新增 10.4；隐藏目录/恢复步骤顺延为 10.5/10.6；保留项目工具链定制 |
+| `ENVIRONMENT_CHECKLIST.md` | 检查清单 | 合并安全增强分级、新增 C06a 泄露扫描（C07–C10 编号不变）、各系统工具检查与最终报告模板；保留项目特定检查 |
+| `.opencode/commands/memory-audit.md` | 命令模板 | 合并第 11 步优先 `betterleaks` 与命中提示；有定制按语义合并 |
+| `doc/memory-audit-snippets.md` | 可选文档 | 合并第 4 节快速敏感检查；已改写则按语义合并 |
+| `AGENTS.md` | 条件合并 | 补充工具链与提交规范中的可选泄露扫描；保留项目不变量/地图/提交规范；已精简则只同步简短规则 |
+| `.memory/state/verify.md` | 可选检查条目 | 合并工作流安全条目（及项目如启用 betterleaks 时的最小命令）；保留项目检查命令 |
+| `.memory/README.md` | 链接修正 | 隐藏目录引用 `10.4` → `10.5`；已精简按语义同步 |
+| `.memory/archive/` 既有内容 | 不覆盖 | 归档原文与副本保持原样 |
+
+### 兼容性（1.0.5 → 1.1.0）
+
+- 与 `1.0.0`–`1.0.5` 的 `memory_schema` 完全兼容，无需迁移记忆结构；`betterleaks` 为可选安全增强，缺失不阻塞核心闭环，未安装时 `/memory-audit` 回退 `rg` 正则。
+
 ## [1.0.5] - 2026-12-28
 
 补丁版本：`memory_schema` 保持 `1.0.0`；修复已知预算例外解析对模板 HTML 注释示例的误判，并补齐片段语义一致性。
