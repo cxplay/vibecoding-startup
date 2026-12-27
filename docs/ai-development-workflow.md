@@ -460,7 +460,7 @@ AI 负责执行与整理，人类负责目标、取舍、验收、**选择记忆
 
 - 上表中 `markdownlint-cli2`、`lychee` 为质量工具（缺失记 INFO），`yq`/`glow`/`delta`/`fzf`/`prettier` 为可选推荐；均可按需安装，不阻塞核心闭环。
 - 仓库应提交 `.markdownlint-cli2.jsonc`（markdownlint-cli2 自动发现 `.jsonc`/`.yaml`；不自动发现 `.markdownlint-cli2.json`，后者需 `--config` 才能加载）。配置包含 `**/*.md`、`.memory/**/*.md`、`.opencode/commands/*.md` 等 globs，`ignores` 预置 `node_modules/**`、`dist/**`、`build/**`、`.venv/**`、`coverage/**` 等待裁剪项。
-- `lychee` 尚无仓库配置文件，按需用 `lychee --offline --no-progress <文件>` 检查本地链接；若团队决定强制全仓库规则，可再补充配置与 CI 步骤。归档原文保留原样，移动到 `archive/` 后其中的相对链接可能失效：**不要为修链接改写归档原文**，全仓库链接检查可排除 `archive/`（示例：`lychee --offline --no-progress --exclude-path '.memory/archive' .`）并作为预期例外，检索使用 `archive/INDEX.md` 与 `rg`。
+- `lychee` 尚无仓库配置文件，按需用 `lychee --offline --no-progress <文件>` 检查本地链接；**链接检查主命令应显式包含活动记忆文件**（`.memory/` 是隐藏目录，不能假设 `lychee .` 会遍历到它，示例：`lychee --offline --no-progress docs/ai-development-workflow.md .memory/README.md .memory/index.md AGENTS.md`）。归档原文保留原样，移动到 `archive/` 后其中的相对链接可能失效：**不要为修链接改写归档原文**，全仓库附加扫描可排除 `archive/`（`--exclude-path '.memory/archive' .`，按 lychee 版本确认参数）作为预期例外，检索使用 `archive/INDEX.md` 与 `rg`。
 - 可选强制防泄密：在项目 pre-commit 或 CI 中运行 `gitleaks` 等扫描工具；模板不强制绑定具体工具，记忆保护以手动写入为边界。
 
 ### 10.4 隐藏目录与记忆检索
@@ -516,4 +516,5 @@ Get-Content -Raw -Encoding UTF8 .memory\index.md
 - [`.memory/incidents/README.md`](../.memory/incidents/README.md)：事故记录边界与维护约定
 - [`.memory/archive/README.md`](../.memory/archive/README.md) 与 [`.memory/archive/INDEX.md`](../.memory/archive/INDEX.md)：Cold 归档约定与归档索引
 - [`.memory/state/current.md`](../.memory/state/current.md)、[`.memory/state/verify.md`](../.memory/state/verify.md) 与 [`.memory/state/pending.md`](../.memory/state/pending.md)：项目级当前焦点、修改前检查清单与待确认草稿
+- [`docs/memory-audit-snippets.md`](memory-audit-snippets.md)：可选只读机械审计片段（不替代 `/memory-audit` 语义审查）
 - [`ENVIRONMENT_CHECKLIST.md`](../ENVIRONMENT_CHECKLIST.md)：只读环境检查清单

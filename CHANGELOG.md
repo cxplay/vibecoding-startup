@@ -2,6 +2,37 @@
 
 本文件记录 `vibecoding-startup` 模板仓库的发布版本与兼容性说明。记忆系统格式使用独立的 `memory_schema` 版本，与模板发布版本 `template_release` 分别演进；具体升级步骤见 [`docs/upgrading-memory-system.md`](docs/upgrading-memory-system.md)。
 
+## [1.0.3] - 2026-12-28
+
+补丁版本：`memory_schema` 保持 `1.0.0`；吸收 `chunk-deliver` 对 `1.0.2` 的反馈，完善连续补丁升级、可选只读审计、隐藏目录链接检查与预算软预警说明。
+
+### 1.0.3 改进与文档完善
+
+- 升级指南执行边界补充：连续补丁升级建议每补丁验证后提交，或记录覆盖的 `template_release` 范围；升级分支通用示例 `chore/memory-system-upgrade`；保持默认不自动 commit/push 与临时文档不提交。
+- 明确模板完整章节主要面向新项目；已有项目默认按「项目本地化审阅」压缩为摘要 + 链接，不要求逐字同步模板长段落；补丁合并矩阵增加「常见已本地化形态 / 建议动作」列。
+- 新增可选只读机械审计片段 `doc/memory-audit-snippets.md`（必需文件/VERSION、索引链接与活动 handoff 覆盖、frontmatter/日期命名、当前焦点一致性、非空行预算、归档/旧路径、`git check-ignore`、敏感模式位置提示）；不替代 `/memory-audit` 语义审查、不强制运行时。
+- 链接检查修正隐藏目录遍历风险：主检查显式包含活动 `.memory/` 文件，全仓库扫描 `.` 仅作补充并排除 `.memory/archive`；归档/工作流/审计说明同步。
+- `AGENTS.md`/预算/审计口径明确 200 非空行为软预警而非硬失败；超限优先摘要化/拆分/归档，不删除项目不变量与仓库地图；后续模板变更优先给 `AGENTS.md` 加短句/链接而非完整规则段落。
+- 文档/命令残留检查：`.memory/README.md` 命令表与模板/根 AGENTS、工作流、适配提示词、README 同步；根自举 `.memory` 记录 1.0.3 发布 devlog。
+
+### 目标项目合并矩阵（1.0.2 → 1.0.3）
+
+| 文件 | 变更类型 | 常见已本地化形态 / 建议动作 |
+|---|---|---|
+| `.memory/VERSION` | 元数据 | 仅将 `template_release` 改为 `1.0.3`（`memory_schema` 保持 `1.0.0`） |
+| `AGENTS.md` | 条件合并 | 已精简/已声明提交规范的常见：只核对预算软预警措辞或链接，**不整段同步模板长章节**；保留项目不变量/地图/提交规范 |
+| `.memory/README.md` | 通用文案 | 合并预算软预警/审计片段引用（若项目已精简按语义合并） |
+| `.memory/archive/README.md` | 追加示例 | 合并隐藏目录链接检查说明与 `--exclude-path` 示例（按语义合并） |
+| `doc/ai-development-workflow.md` | 文档 | 合并隐藏目录 lychee 示例与可选审计片段引用；保留项目工具链定制 |
+| `doc/memory-audit-snippets.md` | 新增可选文档 | 如需要可选机械审计片段，复制并注明“非强制/不替代语义审查”；不复制不影响核心运行 |
+| `.opencode/commands/memory-audit.md` | 命令模板 | 未定制则同步预算软预警与片段引用；有定制按语义合并 |
+| `ENVIRONMENT_CHECKLIST.md` | 无变化 | 无需动作 |
+| `.memory/archive/` 既有内容 | 不覆盖 | 归档原文与副本保持原样 |
+
+### 兼容性（1.0.2 → 1.0.3）
+
+- 与 `1.0.0`/`1.0.1`/`1.0.2` 的 `memory_schema` 完全兼容；按上表手动合并即可，无需迁移记忆结构。
+
 ## [1.0.2] - 2026-12-28
 
 补丁版本：`memory_schema` 保持 `1.0.0`；吸收 `chunk-deliver` 对 `1.0.1` 的升级反馈，减少运行期探测与重复规则维护。

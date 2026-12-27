@@ -9,7 +9,7 @@
 ```text
 vibecoding-startup/
 ├── README.md                          本文件：使用说明与复制清单
-├── CHANGELOG.md                       模板仓库发布记录（当前 1.0.2）
+├── CHANGELOG.md                       模板仓库发布记录（当前 1.0.3）
 ├── AGENTS.md                          本仓库自举 agent 指南（模板维护者使用；非 template 产物）
 ├── opencode.json                      本仓库自举 OpenCode 配置
 ├── .markdownlint-cli2.jsonc           本仓库自举 Markdown lint 配置
@@ -17,6 +17,7 @@ vibecoding-startup/
 ├── docs/                              本仓库维护者文档（根目录不建 doc/，避免与 template/doc/ 混淆）
 │   ├── adapt-to-project.md            目标项目适配提示词（交给 agent 填写占位）
 │   ├── ai-development-workflow.md     本仓库自举操作指南
+│   ├── memory-audit-snippets.md       可选只读机械审计片段（不替代 /memory-audit 语义审查）
 │   ├── upgrading-memory-system.md     记忆系统版本与升级指南（含 0.x → 1.0.0 迁移）
 │   └── memory-system-design-philosophy.md 模板设计哲学源文档（仅模板仓库维护者参考，不随 template 分发）
 ├── .opencode/commands/                本仓库自举的 6 个命令（与 template 对应文件同步）
@@ -27,7 +28,8 @@ vibecoding-startup/
     ├── .markdownlint-cli2.jsonc       Markdown lint 配置（覆盖 .memory 与命令模板）
     ├── ENVIRONMENT_CHECKLIST.md       只读环境检查清单模板（核心/质量/可选工具分级）
     ├── doc/
-    │   └── ai-development-workflow.md 人类开发者操作指南（手动记忆工作流）
+    │   ├── ai-development-workflow.md 人类开发者操作指南（手动记忆工作流）
+    │   └── memory-audit-snippets.md   可选只读机械审计片段（不要求额外运行时）
     ├── .opencode/
     │   └── commands/
     │       ├── recap.md              /recap：固化会话为交接文档
@@ -67,9 +69,9 @@ vibecoding-startup/
 
 ## 版本与升级
 
-- 当前模板发布版本：**1.0.2**；记忆系统格式版本（`memory_schema`）：**1.0.0**。
+- 当前模板发布版本：**1.0.3**；记忆系统格式版本（`memory_schema`）：**1.0.0**。
 - 发布记录见 [`CHANGELOG.md`](CHANGELOG.md)；版本标记位于 `template/.memory/VERSION` 与根 `.memory/VERSION`。
-- 升级/迁移（含 `0.x` 原型 → `1.0.0`、`1.0.0 → 1.0.1/1.0.2` 补丁）见 [`docs/upgrading-memory-system.md`](docs/upgrading-memory-system.md)；目标项目升级前先核对 `.memory/VERSION`，手动合并，不自动重写历史记忆。
+- 升级/迁移（含 `0.x` 原型 → `1.0.0`、`1.0.0 → 1.0.1/1.0.2/1.0.3` 补丁）见 [`docs/upgrading-memory-system.md`](docs/upgrading-memory-system.md)；目标项目升级前先核对 `.memory/VERSION`，手动合并，不自动重写历史记忆。
 
 ## 目标项目的适配步骤（手动复制）
 
@@ -86,7 +88,7 @@ vibecoding-startup/
 2. **复制 `.opencode/commands/`**：6 个命令模板。若目标项目已有同名命令（例如已有 `/recap`），说明其已有自己的模式，请按需保留或手工合并，不要盲目覆盖。
 3. **复制 `.memory/`** 到项目根目录。`.memory/` **必须随代码提交**，不要加入 `.gitignore`；包含 `rules.md`、`state/pending.md`、`decisions/TEMPLATE.md`、`devlog/TEMPLATE.md`、`handoffs/{README,TEMPLATE}.md`、`incidents/{README,TEMPLATE}.md`、`archive/{README,INDEX}.md`。日期类文件使用 `YYYY/MM/YYYYMMDD-<slug>.md` 分片。
 4. **复制 `.markdownlint-cli2.jsonc`**：若目标项目已有配置，合并 globs（确保包含 `.memory/**/*.md` 与 `.opencode/commands/*.md`）与规则，并按项目裁剪 `ignores`（模板预置 `node_modules/**`、`dist/**`、`build/**`、`.venv/**`、`coverage/**`）。
-5. **复制 `doc/ai-development-workflow.md` 与 `ENVIRONMENT_CHECKLIST.md`**：通用指南与检查清单，其中的项目特定部分以 `TODO(project)` 占位注释标注。
+5. **复制 `doc/ai-development-workflow.md`、`doc/memory-audit-snippets.md` 与 `ENVIRONMENT_CHECKLIST.md`**：通用指南、可选只读审计片段与检查清单，其中的项目特定部分以 `TODO(project)` 占位注释标注。
 6. **复制 `AGENTS.md`**：
    - 目标项目没有 `AGENTS.md`：直接复制；
    - 已有 `AGENTS.md`：**不要覆盖**，把模板中的「记忆写入权限」「Agent 记忆（`.memory/`）」与「提交规范（`/commit`）」三节合并进去，并保留项目原有内容。

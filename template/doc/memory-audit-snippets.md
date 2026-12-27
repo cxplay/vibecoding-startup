@@ -1,0 +1,234 @@
+# 可选只读审计片段（memory-audit-snippets）
+
+本文件为 `/memory-audit` 提供**可选、只读、机械检查**片段：用于减少各项目重复实现检查脚本的成本，协助发现结构、版本、索引、frontmatter、预算、归档与敏感内容位置问题。它**不替代 `/memory-audit` 的语义审查**（冲突、过期、重复、结论合理性、权限与风险判断仍由 agent/人完成），也不要求特定运行时或额外依赖；缺少 Python/工具时跳过对应片段即可，不影响模板核心闭环。
+
+> 所有片段只读，不修改文件；不要在输出中打印疑似秘密值，只报告文件与行号。
+
+## 1. 必需文件与版本标记（PowerShell）
+
+```powershell
+$required = @(
+  '.memory/VERSION','.memory/README.md','.memory/index.md','.memory/rules.md',
+  '.memory/decisions/TEMPLATE.md','.memory/devlog/TEMPLATE.md',
+  '.memory/handoffs/README.md','.memory/handoffs/TEMPLATE.md',
+  '.memory/incidents/README.md','.memory/incidents/TEMPLATE.md',
+  '.memory/archive/README.md','.memory/archive/INDEX.md',
+  '.memory/state/current.md','.memory/state/verify.md',
+  '.memory/state/open-issues.md','.memory/state/pending.md'
+)
+foreach ($f in $required) { if (-not (Test-Path $f)) { "MISSING: $f" } }
+if (Test-Path '.memory/VERSION') { Get-Content '.memory/VERSION' }
+```
+
+检查 `VERSION` 至少含合法 `memory_schema`/`template_release`（SemVer）；若两者在模板仓库自举场景同时存在，核对根 `.memory/VERSION` 与 `template/.memory/VERSION` 一致。
+
+## 2. 索引链接、当前焦点与预算（PowerShell / rg）
+
+```powershell
+# 非空行预算（软预算：超限提示，不自动删除内容）
+$budgets = @{
+  'AGENTS.md' = 200; '.memory/README.md' = 200; '.memory/index.md' = 200;
+  '.memory/archive/INDEX.md' = 200; '.memory/state/current.md' = 40;
+  '.memory/state/verify.md' = 80; '.memory/state/open-issues.md' = 60;
+  '.memory/state/pending.md' = 60
+}
+foreach ($f in $budgets.Keys) {
+  if (Test-Path $f) {
+    $n = (Get-Content $f | Where-Object { $_ -match '\S' }).Count
+    if ($n -gt $budgets[$f]) { "OVER(INFO): $f $n/$($budgets[$f]) 非空行" }
+  }
+}
+Get-Content .memory/state/current.md | Select-String '活动交接'
+git check-ignore -v .memory  # 应无输出；有输出表示 .memory 被忽略
+```
+
+`AGENTS.md` 超过 200 非空行是软预警（`INFO`），优先精简/摘要化/拆分/归档，不删除项目不变量与仓库地图；确有必要的例外可记录原因。
+
+## 3. 结构 / frontmatter / 索引覆盖只读脚本（可选 Python 3 标准库）
+
+以下脚本不需要第三方包，默认只读当前仓库；**不是强制依赖**。保存为临时文件后运行：`python memory_audit.py .`（Windows 或 Unix 均可）。
+
+```python
+#!/usr/bin/env python3
+"""可选只读 .memory 机械审计；不修改任何文件。用法: python memory_audit.py [仓库根]"""
+import re
+import shutil
+import subprocess
+import sys
+from pathlib import Path
+
+root = Path(sys.argv[1] if len(sys.argv) > 1 else ".").resolve()
+mem = root / ".memory"
+errors, warnings = [], []
+
+
+def read_front(path):
+    text = path.read_text(encoding="utf-8", errors="replace")
+    if not text.startswith("---"):
+        return {}, text
+    parts = text.split("---", 2)
+    if len(parts) < 3:
+        return {}, text
+    fields = {}
+    for line in parts[1].splitlines():
+        if ":" in line and not line.lstrip().startswith("#"):
+            k, v = line.split(":", 1)
+            fields[k.strip()] = v.split("#", 1)[0].strip()
+    return fields, parts[2]
+
+
+required = [
+    "VERSION", "README.md", "index.md", "rules.md",
+    "decisions/TEMPLATE.md", "devlog/TEMPLATE.md",
+    "handoffs/README.md", "handoffs/TEMPLATE.md",
+    "incidents/README.md", "incidents/TEMPLATE.md",
+    "archive/README.md", "archive/INDEX.md",
+    "state/current.md", "state/verify.md",
+    "state/open-issues.md", "state/pending.md",
+]
+for rel in required:
+    if not (mem / rel).exists():
+        errors.append(f"MISSING: .memory/{rel}")
+
+version_file = mem / "VERSION"
+if version_file.exists():
+    fields = {}
+    for line in version_file.read_text(encoding="utf-8", errors="replace").splitlines():
+        if ":" in line:
+            k, v = line.split(":", 1)
+            fields[k.strip()] = v.strip()
+    for key in ("memory_schema", "template_release"):
+        if not re.fullmatch(r"\d+\.\d+\.\d+", fields.get(key, "")):
+            errors.append(f".memory/VERSION: {key} 缺失或不是 SemVer")
+    if fields.get("memory_schema") and not fields["memory_schema"].startswith("1."):
+        errors.append(".memory/VERSION: memory_schema 主版本不在当前支持范围（1.x）")
+
+specs = {
+    "decisions": (
+        ["id", "date", "title", "status", "scope", "last_verified", "reopen_when", "cues", "refs"],
+        {"accepted", "needs_review", "superseded"},
+    ),
+    "devlog": (["date", "title", "status", "last_verified", "refs"], {"active", "superseded"}),
+    "handoffs": (
+        ["status", "date", "task", "branch", "head", "refs"],
+        {"active", "superseded", "done", "abandoned"},
+    ),
+    "incidents": (
+        ["id", "title", "status", "severity", "opened", "scope", "task", "last_verified", "cues", "refs"],
+        {"investigating", "mitigated", "resolved", "closed"},
+    ),
+}
+path_re = re.compile(r"^\d{4}/\d{2}/\d{8}-[a-z0-9][a-z0-9-]*\.md$")
+active_handoffs = []
+for kind, (keys, statuses) in specs.items():
+    base = mem / kind
+    if not base.exists():
+        continue
+    for p in sorted(base.rglob("*.md")):
+        if p.name in ("README.md", "TEMPLATE.md"):
+            continue
+        rel = p.relative_to(base).as_posix()
+        if not path_re.fullmatch(rel):
+            errors.append(f"{p.relative_to(root)}: 路径不符合 YYYY/MM/YYYYMMDD-<slug>.md")
+        fields, _ = read_front(p)
+        for key in keys:
+            if key not in fields or fields[key] == "" and key not in ("scope", "worktree", "refs", "task"):
+                errors.append(f"{p.relative_to(root)}: frontmatter 缺少或空值 {key}")
+        status = fields.get("status", "")
+        if status and status not in statuses:
+            errors.append(f"{p.relative_to(root)}: 非法 status={status}")
+        if kind == "handoffs" and status == "active":
+            active_handoffs.append(p.relative_to(mem).as_posix())
+
+index_path = mem / "index.md"
+index_text = index_path.read_text(encoding="utf-8", errors="replace") if index_path.exists() else ""
+if index_text:
+    for link in re.findall(r"\]\(([^)#]+)(?:#[^)]*)?\)", index_text):
+        if link.startswith(("http://", "https://", "mailto:")):
+            continue
+        target = (index_path.parent / link).resolve()
+        if not target.exists():
+            errors.append(f".memory/index.md: 断链 {link}")
+    for rel in active_handoffs:
+        if rel not in index_text:
+            warnings.append(f".memory/index.md: 未登记活动 handoff {rel}")
+current_path = mem / "state/current.md"
+if current_path.exists():
+    current_text = current_path.read_text(encoding="utf-8", errors="replace")
+    m = re.search(r"活动交接：\s*`?(\.memory/handoffs/[^\s`]+)`?", current_text)
+    if m:
+        hp = root / m.group(1)
+        if not hp.exists():
+            errors.append(f".memory/state/current.md: 当前焦点交接不存在 {m.group(1)}")
+        else:
+            fields, _ = read_front(hp)
+            if fields.get("status") != "active":
+                errors.append(".memory/state/current.md: 当前焦点交接不是 active")
+
+budgets = {
+    "AGENTS.md": 200,
+    ".memory/README.md": 200,
+    ".memory/index.md": 200,
+    ".memory/archive/INDEX.md": 200,
+    ".memory/state/current.md": 40,
+    ".memory/state/verify.md": 80,
+    ".memory/state/open-issues.md": 60,
+    ".memory/state/pending.md": 60,
+}
+for rel, limit in budgets.items():
+    p = root / rel
+    if p.exists():
+        n = sum(1 for line in p.read_text(encoding="utf-8", errors="replace").splitlines() if line.strip())
+        if n > limit:
+            warnings.append(f"{rel}: {n}/{limit} 非空行（软预算，建议精简/归档）")
+if (mem / "rules.md").exists():
+    text = (mem / "rules.md").read_text(encoding="utf-8", errors="replace")
+    m = re.search(r"## 索引[^\n]*\n(.*?)(?=\n## |\Z)", text, re.S)
+    if m:
+        # 近似统计索引表非空行（含表头/分隔线）
+        idx_lines = [line for line in m.group(1).splitlines() if line.strip()]
+        if len(idx_lines) > 50:
+            warnings.append(f".memory/rules.md: 顶部索引 {len(idx_lines)}/50 非空行")
+
+if shutil.which("git") and (root / ".git").exists():
+    proc = subprocess.run(["git", "-C", str(root), "check-ignore", "-v", ".memory"],
+                          capture_output=True, text=True)
+    if proc.returncode == 0:
+        errors.append(".memory/ 被 .gitignore/.git/info/exclude 忽略")
+
+secret_re = re.compile(
+    r"(?i)(api[_-]?key|token|secret|password|authorization|bearer|private[ _-]?key)\s*[:=]\s*[\"']?[A-Za-z0-9_\-./+]{8,}"
+)
+for base in [mem, root / ".opencode/commands"]:
+    if not base.exists():
+        continue
+    for p in base.rglob("*"):
+        if p.is_file() and p.suffix in (".md", ".txt", ".yaml", ".yml", ".json", ".jsonl"):
+            for i, line in enumerate(p.read_text(encoding="utf-8", errors="replace").splitlines(), 1):
+                if secret_re.search(line):
+                    errors.append(f"{p.relative_to(root)}:{i}: 疑似敏感模式（仅报告位置，不打印内容）")
+
+for msg in warnings:
+    print("WARN:", msg)
+for msg in errors:
+    print("ERROR:", msg)
+if not errors and not warnings:
+    print("OK: 结构/索引/预算/敏感模式/忽略规则检查通过")
+print(f"总结：errors={len(errors)} warnings={len(warnings)}（只读机械检查，不替代 /memory-audit 语义审查）")
+sys.exit(1 if errors else 0)
+```
+
+## 4. 敏感模式与忽略检查（无需脚本的快速版）
+
+```powershell
+git check-ignore -v .memory
+rg --hidden --no-ignore -n -i "(api[_-]?key|token|secret|password|authorization|bearer|private[ _-]?key)" .memory .opencode/commands
+```
+
+若命中疑似秘密：只报告文件与行号，**不要在回复/日志中复述或打印秘密内容**，并建议清理方式。
+
+## 5. 使用说明
+
+- 这些片段是 `/memory-audit` 的机械辅助，不改变 agent 的语义审查职责；发现 `ERROR` 时仍按警告/确认流程修复，涉及删除/归档/改变结论需用户确认。
+- 若脚本误报（例如历史归档、模板文件、项目合理例外），在 `/memory-audit` 输出中说明证据，不要盲目删除内容。
+- 需要固定使用脚本时，可按项目选择将其复制到受控工具目录并纳入项目约定；模板不强制绑定任何语言或运行时。
