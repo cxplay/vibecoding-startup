@@ -2,12 +2,13 @@
 id: YYYYMMDD-slug
 date: YYYY-MM-DD
 title: <决策标题>
-status: accepted
-scope:
+status: accepted        # accepted | needs_review | superseded
+scope:                  # 建议格式：目录/glob 列表 + 条件/环境（如 ["src/api/**"]；Node 20；条件 ...）
 supersedes:
 superseded-by:
 task:
 last_verified: YYYY-MM-DD
+reopen_when:            # 必填：什么条件变化后需标记 needs_review / 重新评估
 cues: []
 refs: []
 ---

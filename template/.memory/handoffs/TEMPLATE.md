@@ -1,8 +1,9 @@
 ---
-status: active
+status: active        # active | superseded | done | abandoned
 date: YYYY-MM-DD
 task: task-slug
 branch: branch-name
+worktree:             # 可选：并行 worktree 标识/路径
 head: short-hash
 supersedes:
 refs: []
@@ -24,7 +25,7 @@ refs: []
 
 ## 改动文件与未提交内容
 
-<!-- 改了哪些文件；哪些未提交。 -->
+<!-- 改了哪些文件；哪些未提交；`refs` 至少包含涉及的项目内文件路径。 -->
 
 ## 验证情况
 
@@ -33,9 +34,12 @@ refs: []
 ## 排障证据（可选，涉及排障 / 复现时填写）
 
 - 复现命令与退出码：
-- 关键报错切片（≤20 行，已脱敏；原始日志路径：）：
+- 错误签名（error_signature）：
+- 关键报错切片（≤20 行，自包含且已脱敏；临时日志路径仅作辅助）：
+- 环境快照（env_snapshot）：
 - 当前假设：
 - 已排除方案与依据：
+- reopen_when（什么条件变化后需复核/重试）：
 
 ## 关联事故 / 未决问题
 

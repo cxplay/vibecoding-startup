@@ -16,7 +16,7 @@
 ## 命名、路径与 frontmatter
 
 - 路径：`YYYY/MM/YYYYMMDD-<slug>.md`（本地日期；`slug` 为简短小写英文 kebab-case）。不覆写已有案件文件；不确定是否同一案件时先询问用户。
-- frontmatter 至少包含：`id: INC-YYYYMMDD-<slug>`、`title`、`status`、`severity`、`opened`、`closed`、`task`、`refs`。
+- frontmatter 至少包含：`id: INC-YYYYMMDD-<slug>`、`title`、`status`、`severity`、`opened`、`closed`、`scope`、`task`、`last_verified`、`cues`、`refs`，可选 `error_signature`、`reopen_when`；`refs` 至少包含涉及的项目内文件路径。
 - `status` 枚举：
   - `investigating` — 调查中
   - `mitigated` — 已止血/已缓解，根因未明或未验证
@@ -27,7 +27,7 @@
 ## 维护约定
 
 - 创建/更新按上述写入权限等级执行（L0/L1 用户触发或确认；L2 用户确认或显式命令；L3 满足标准时 agent 可自动创建/更新并汇报）；L0–L2 下 agent 可在满足标准时建议建案。
-- 持续更新：状态变化、环境指纹、时间线（追加式）、假设与实验矩阵、已排除方案、根因、修复与验证、预防措施；不要删除已写的时间线/排除依据。证据/结论标注来源标签 `[stated]`/`[observed]`/`[inferred]`/`[suggested]`，不把推断写成事实。
+- 持续更新：状态变化、环境指纹、时间线（追加式）、假设与实验矩阵、已排除方案、根因、**临时止血（workaround）与根治修复分别记录**、预防措施；不要删除已写的时间线/排除依据。证据/结论标注来源标签 `[stated]`/`[observed]`/`[inferred]`/`[suggested]`，不把推断写成事实；临时日志路径仅作辅助，关键报错切片必须自包含且已脱敏。
 - 关联 `task`（与 handoff/devlog 使用同一 slug）与 `refs`；在 handoff 的「关联事故 / 未决问题」中链接案件路径；关键词放在 `cues` 中便于检索。
 - 查询活动案件：`rg --hidden --no-ignore -n '^status: (investigating|mitigated)' .memory/incidents`；`/resume` 涉及对应 `task` 时必须读取相关 active incident。
 - 安全：允许脱敏最小证据切片与原始日志路径（原始日志放临时目录，不提交）；不得包含密钥、token、私钥、凭据或大段日志。
