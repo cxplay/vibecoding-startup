@@ -23,6 +23,10 @@
 | 2026-12-28 | 20261228-template-product-boundary | 设计哲学作为模板设计源，不随 template 产物分发 | accepted | [`decisions/2026/12/20261228-template-product-boundary.md`](decisions/2026/12/20261228-template-product-boundary.md) |
 | 2026-12-28 | 20261228-task-handoff-pending-archive | 单一任务模型：按现场 handoff、pending 草稿与冷归档 | accepted | [`decisions/2026/12/20261228-task-handoff-pending-archive.md`](decisions/2026/12/20261228-task-handoff-pending-archive.md) |
 | 2026-12-28 | 20261228-memory-system-versioning | 引入模板发布与记忆格式版本标记及升级指南 | accepted | [`decisions/2026/12/20261228-memory-system-versioning.md`](decisions/2026/12/20261228-memory-system-versioning.md) |
+| 2026-12-28 | 20261228-maintainer-error-correction | 记忆系统哲学原则：让未来维护者有能力纠正现在的错误 | accepted | [`decisions/2026/12/20261228-maintainer-error-correction.md`](decisions/2026/12/20261228-maintainer-error-correction.md) |
+| 2026-12-28 | 20261228-preserve-rationale-before-history | 记忆系统哲学原则：在成为历史前保存选择依据 | accepted | [`decisions/2026/12/20261228-preserve-rationale-before-history.md`](decisions/2026/12/20261228-preserve-rationale-before-history.md) |
+| 2026-12-28 | 20261228-ai-curates-not-invents-history | 记忆系统哲学原则：AI 整理知识但不擅自创造历史 | accepted | [`decisions/2026/12/20261228-ai-curates-not-invents-history.md`](decisions/2026/12/20261228-ai-curates-not-invents-history.md) |
+| 2026-12-28 | 20261228-ai-makes-knowledge-preservation-affordable | 记忆系统哲学背景：生成式 AI 让持续保存创造过程知识足够廉价 | accepted | [`decisions/2026/12/20261228-ai-makes-knowledge-preservation-affordable.md`](decisions/2026/12/20261228-ai-makes-knowledge-preservation-affordable.md) |
 
 ## 会话交接（handoffs/）
 
