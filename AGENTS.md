@@ -23,7 +23,7 @@
 - **版本标记**：`.memory/VERSION` 记录 `memory_schema`（记忆格式/兼容版本）与 `template_release`（模板来源版本，以该文件为准）；`/memory-audit` 检查其存在、格式、支持范围与关键结构。升级记忆系统前先核对版本标记与 `docs/upgrading-memory-system.md`，不自动迁移或重写历史记忆。
 - **可用命令**（`.opencode/commands/`）：`/recap`（固化当前会话为 `handoffs/` 交接文档并更新索引/状态）、`/resume`（读取交接/状态/相关事故并核对 git 后**只汇报**，用户确认后再继续）、`/remember`（随手固化一条结论、规则/死路或事故记录）、`/checkpoint`（只覆写 `state/current.md`「当前焦点」的轻量快照）、`/memory-audit`（审计记忆库）、`/commit`（原子拆分提交，不 push）。
 - **隐藏目录**：`.memory/` 与 `.opencode/` 以点开头，属于隐藏目录。`rg` 默认跳过隐藏目录，且 `rg --hidden` 仍受 `.gitignore`/`.git/info/exclude` 影响；搜索记忆推荐 `rg --hidden --no-ignore -n "关键字" .memory`。PowerShell 列目录用 `Get-ChildItem -Force`；内置 `glob` 需开启 `hidden`。不要因为普通搜索没有结果就判定记忆或命令不存在。
-- **工具链**：`opencode-cli`（或标准安装的 `opencode`）、`rg`、`markdownlint-cli2`、`lychee`、`yq`、`glow`、`delta`、`fzf` 等 AI/记忆工作流工具的用途、恢复与配置要点见 `docs/ai-development-workflow.md`「工具链与环境恢复」；环境验收按根目录 `ENVIRONMENT_CHECKLIST.md`（只检查、不修复；先读执行规则并只执行当前操作系统章节）。
+- **工具链**：`opencode-cli`（或标准安装的 `opencode`）、`rg`、`markdownlint-cli2`、`lychee`、`betterleaks`（可选安全增强，泄露扫描）、`yq`、`glow`、`delta`、`fzf` 等 AI/记忆工作流工具的用途、恢复与配置要点见 `docs/ai-development-workflow.md`「工具链与环境恢复」；环境验收按根目录 `ENVIRONMENT_CHECKLIST.md`（只检查、不修复；先读执行规则并只执行当前操作系统章节）。
 - **冷启动与渐进式读取**：会话开始只读 `.memory/state/current.md`、`.memory/state/verify.md`、`.memory/state/open-issues.md`、`.memory/state/pending.md` 的未处理条目摘要（不得当作事实引用，相关任务才展开详情）、`.memory/index.md` 与 `.memory/rules.md` 顶部「索引」表；有对应交接文档时用 `/resume <路径或 task>` 或直接 `@` 该文件；**不要默认加载整个 `.memory/` 或 `.memory/archive/`**。需要背景时按 `index.md`/`cues`/检索定位，每次最多加载 1–3 条相关详情（复杂调查可按 scope 适度放宽），并注明来源文件；涉及排障/事故时再读相关 active incident（`.memory/incidents/README.md` 与事故文件）；Cold 归档只按需查 `.memory/archive/INDEX.md` 或 `rg .memory/archive`，不要误采信已归档/失效条目。
 - **按路径预检**：修改某个文件/目录前，先检索记忆中引用该路径的内容（如 `rg --hidden --no-ignore -n "<路径>" .memory`），优先查看相关的 `rules.md` 条目、决策与事故，避免重踩已知坑；`refs` 至少包含涉及的项目内文件路径；命中 `archive/` 或 `status: invalidated/superseded` 的条目只作历史参考，不得当作现行约束；没有命中时不加载无关记忆。
 - **信任层级与预算**：`AGENTS.md` 人工确认的不变量为操作权威；`decisions/`、`rules.md` 在 `status: accepted/active` 且 scope/evidence 仍匹配时范围内可信；`status: needs_review` 的决策/规则不得直接作为现行约束，先按 `reopen_when`/证据复核并标注「需复验」；`devlog/`、`incidents/` 是证据记录；`state/current.md`、`handoffs/`、`open-issues.md` 是低信任工作快照，必须用 git/代码/测试核对；`state/pending.md` 是未确认草稿，最低信任、不得作为事实引用；`index.md`、`archive/INDEX.md` 仅导航，索引与文件冲突时索引错。遵守 `.memory/README.md`「大小预算」（行数按非空行计，忽略空行；**软预警而非硬失败**）：`AGENTS.md` ≤200 非空行、`state/current.md` ≤40 非空行、`state/verify.md` ≤80 非空行、`state/open-issues.md`/`state/pending.md` ≤60 非空行、`index.md`/`archive/INDEX.md` ≤200 非空行（`index.md` 决策表 >80 行触发按主题拆分/局部索引）、`rules.md` 顶部索引 ≤50 非空行、单份 handoff ≤150 非空行；超出时摘要化/拆分/归档而不是停止记录，不删除项目不变量与仓库地图；必要例外记录 `INFO`/原因。
@@ -56,7 +56,8 @@
 - **原子拆分**：按逻辑主题拆分提交，每个提交完整且可独立说明；同主题多文件合并，无关主题分开。
 - **暂存前检查**：只显式 `git add <明确路径>`，禁用 `git add -A`/`git add .`；不触碰用户未要求提交的改动，无法区分先询问；同一文件混有多个无关主题且无法安全拆分时不要交互式 `git add -p`，保留在同一提交并在正文说明或先询问。
 - **不提交**：密钥、token、私钥、真实凭据、构建产物、临时文件、生成的大体积无关文件；暂存后检查 `git diff --cached --stat` 与 `git diff --cached`，发现敏感内容停止并报告，不要打印敏感内容。
-- **提交前验证**：本次改动尚未验证时运行项目最小相关检查（测试/lint/构建，以项目约定为准）；失败则停止并报告，不使用 `--no-verify` 绕过 hooks。
+- **泄露扫描（可选）**：已安装 `betterleaks` 时，提交前先按 `docs/ai-development-workflow.md` 第 10.4 节扫描暂存区；退出码 `1` 停止并只报告文件/行号/规则 ID，退出码 `2` 报告工具错误；可接受字串须由用户确认后按第 10.4 节最小范围处理，不自行添加忽略标记或改写历史。
+- **提交前验证**：本次改动尚未验证时运行项目最小相关检查（测试/lint/构建，以项目约定为准；已安装 `betterleaks` 时泄露扫描放在 `markdownlint-cli2` 等质量检查之前）；失败则停止并报告，不使用 `--no-verify` 绕过 hooks。
 - **Git 边界**：只提交当前任务相关改动，不 `git push`（项目 `opencode.json` 的 `permissions` 已拒绝）、不 `git commit --amend`、不 `reset`/`restore`/`checkout`/`rebase`、不改写历史；没有可提交内容时直接说明并停止。
 - **提交后核对**：用 `git log -1 --stat`（多个提交逐个列出）与 `git status --short` 核对，报告每个提交的短 hash、主题、涉及文件数量及仍未提交的改动。
 - **与 `/recap` 的推荐顺序**：代码改动先 `/commit`，再固化交接（用户触发 `/recap`，或在 L2/L3 下由 agent 自动执行），最后 `/commit` 提交记忆文件（`/recap` 本身不提交 git）。
@@ -67,7 +68,7 @@
 
 - 核心产物：`template/`（直接复制/合并到目标项目根目录的模板）。
 - 设计源与维护者文档：`docs/`（完整设计哲学 `memory-system-design-philosophy.md`、目标项目适配提示词 `adapt-to-project.md`、本仓库运行用的 `ai-development-workflow.md`）。
-- 本仓库自举配置：根 `AGENTS.md`、`.memory/`、`.opencode/commands/`、`opencode.json`、`.markdownlint-cli2.jsonc`、`ENVIRONMENT_CHECKLIST.md`、`docs/ai-development-workflow.md`。
+- 本仓库自举配置：根 `AGENTS.md`、`.memory/`、`.opencode/commands/`、`opencode.json`、`.markdownlint-cli2.jsonc`、`.betterleaksignore`、`ENVIRONMENT_CHECKLIST.md`、`docs/ai-development-workflow.md`。
 - 本仓库无编程语言运行时/构建系统；核心工作是维护 Markdown 模板、命令与文档，并验证其结构与链接。
 
 ## 不可破坏的不变量
@@ -76,14 +77,16 @@
 - **根与模板记忆隔离**：根 `.memory/` 是本模板仓库自身的维护者记忆；`template/.memory/` 是给目标项目的空白骨架（含项目占位注释），不得把根记忆写入/复制进模板骨架。
 - **模板不绑定项目技术栈**：通用模板内容不得假设特定语言、框架或目录结构；项目特定内容只能用项目占位注释，由目标项目适配时填写。
 - **语言约定**：面向用户与 agent 的模板/文档/命令内容优先使用简体中文；YAML 字段名、命令/路径标识符按约定保留英文。
-- **只读环境检查**：`ENVIRONMENT_CHECKLIST.md` 只检查不修复；核心必需工具缺失为 `FAIL`，质量/可选工具缺失为 `INFO`。
+- **只读环境检查**：`ENVIRONMENT_CHECKLIST.md` 只检查不修复；核心必需工具缺失为 `FAIL`，质量/安全增强/可选工具缺失为 `INFO`；已安装 `betterleaks` 时扫描错误或命中疑似泄漏按清单记 `FAIL`，只报告位置并提示处理，不自行修复。
 - **记忆管理**：模板内规则遵循 `.memory/README.md` 写入权限（默认 L2）、写入决策门、来源标签不洗白、历史不可静默删除（合规受控擦除例外）、冷热归档与大小预算；根记忆按同一规则维护。
 
 ## 环境与常用命令
 
-无构建/安装步骤；使用 OpenCode、Git、ripgrep 与 Markdown 检查工具。常用验证命令（在仓库根执行）：
+无构建/安装步骤；使用 OpenCode、Git、ripgrep 与 Markdown 检查工具（`betterleaks` 为可选安全增强）。常用验证命令（在仓库根执行；泄露扫描放在质量检查之前）：
 
 ```powershell
+# 若已安装 betterleaks v2+（可选）：先做泄露扫描；0 继续，1 停止并只报告位置，2 工具错误
+betterleaks fs .memory .opencode/commands --redact --no-banner --validate=false --analyze=false --ignore-file .betterleaksignore
 markdownlint-cli2
 lychee --offline --no-progress README.md AGENTS.md ENVIRONMENT_CHECKLIST.md docs/ai-development-workflow.md docs/adapt-to-project.md docs/memory-system-design-philosophy.md .memory/README.md .memory/index.md .memory/rules.md
 rg --hidden --no-ignore -n '<!-- TODO\(project\):' template
@@ -109,6 +112,7 @@ rg --hidden --no-ignore -n "memory-system-philosophy|memory-system-design-philos
 | `.opencode/commands/`、`opencode.json` | 本仓库自举运行配置 | 与 `template/` 对应文件保持一致 |
 | `ENVIRONMENT_CHECKLIST.md` | 本仓库自举环境检查清单 | 根检查项指向 `docs/ai-development-workflow.md`；模板内版本仍指向目标项目的 `doc/` |
 | `.markdownlint-cli2.jsonc` | 本仓库 Markdown lint 配置 | 与 `template/.markdownlint-cli2.jsonc` 保持一致 |
+| `.betterleaksignore` | 本仓库 Betterleaks 精确值指纹忽略列表（仅注释基线） | 与 `template/.betterleaksignore` 保持一致；不写真实凭据或原值 |
 
 ## 文档导航与权威顺序
 
@@ -132,6 +136,6 @@ rg --hidden --no-ignore -n "memory-system-philosophy|memory-system-design-philos
 
 - 无代码单元测试；验证依靠 Markdown lint、离线链接检查、占位/边界检索与手工审查。
 - 文档/命令/模板正文使用简体中文；YAML 键名、命令名、路径与占位符（项目占位注释、`YYYY`、`<slug>` 等）按既有格式。
-- 修改模板或规则后必须运行 `markdownlint-cli2`、`lychee --offline`（改动涉及链接时）、占位/边界检索，并核对 `git diff`。
+- 修改模板或规则后必须运行 `markdownlint-cli2`、`lychee --offline`（改动涉及链接时）、占位/边界检索，并核对 `git diff`；若已安装 `betterleaks`，在 `markdownlint-cli2` 之前运行泄露扫描（命令见「环境与常用命令」）。
 - 提交遵循 `AGENTS.md`「提交规范（`/commit`）」：沿用既有 Conventional Commits + 简体中文风格、按主题拆分、显式暂存相关路径、不 push；提交前运行最小相关验证。
 - 重要模板设计决定按 `.memory/README.md` 写入决策/规则；会话结束或切换任务前按写入权限等级 `/recap` 固化交接。

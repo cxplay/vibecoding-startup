@@ -273,11 +273,13 @@ sys.exit(1 if errors else 0)
 ## 4. 敏感模式与忽略检查（无需脚本的快速版）
 
 ```powershell
+# 若已安装 betterleaks v2+（可选；0 通过，1 疑似泄漏，2 工具/扫描错误；若 .betterleaksignore 不存在则省略该参数）
+betterleaks fs .memory .opencode/commands --redact --no-banner --validate=false --analyze=false --ignore-file .betterleaksignore
 git check-ignore -v .memory
 rg --hidden --no-ignore -n -i "(api[_-]?key|token|secret|password|authorization|bearer|private[ _-]?key)" .memory .opencode/commands
 ```
 
-若命中疑似秘密：只报告文件与行号，**不要在回复/日志中复述或打印秘密内容**，并建议清理方式。
+若命中疑似秘密：只报告文件与行号（及规则 ID），**不要在回复/日志中复述或打印秘密内容或匹配行**。并提示用户：疑似真实凭据建议立即轮换/撤销并移除；若为可接受字串，先由用户确认，再按 AI 开发工作流第 10.4 节用行内 `betterleaks:allow` 或 `.betterleaksignore` 精确值指纹最小范围放行，AI 不自行判定或添加忽略。
 
 ## 5. 使用说明
 

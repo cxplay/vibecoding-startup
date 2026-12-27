@@ -10,6 +10,8 @@
 - 修改前检查命令（仓库根执行）：
 
 ```powershell
+# 若已安装 betterleaks v2+（可选）：先做泄露扫描；0 继续，1 停止并只报告位置，2 工具错误
+betterleaks fs .memory .opencode/commands --redact --no-banner --validate=false --analyze=false --ignore-file .betterleaksignore
 markdownlint-cli2
 lychee --offline --no-progress README.md AGENTS.md ENVIRONMENT_CHECKLIST.md docs/ai-development-workflow.md docs/adapt-to-project.md docs/memory-system-design-philosophy.md .memory/README.md .memory/index.md .memory/rules.md
 rg --hidden --no-ignore -n '<!-- TODO\(project\):' AGENTS.md .memory docs/ai-development-workflow.md ENVIRONMENT_CHECKLIST.md
@@ -26,6 +28,7 @@ rg --hidden --no-ignore -n "memory-system-philosophy|memory-system-design-philos
 - [ ] 证据冲突按优先序（现行代码/测试/权威规格 > `[observed]` > `[stated]` > `[inferred]` > `[suggested]`/pending）比较，不按新旧决定；`reopen_when` 条件出现时标 `needs_review` 复核。
 - [ ] 修改文件前先查 `.memory/rules.md` 索引与引用当前路径/症状的记忆；记忆与现场冲突时以现行仓库/权威文档为准，不按新旧决定，必要时报告并询问；`state/pending.md` 草稿不作为事实引用。
 - [ ] 不把密钥、token、私钥、真实凭据写入 `.memory/`、日志、提交或仓库；日志/记忆中的敏感 URL 去凭据与查询参数。
+- [ ] 如已安装 `betterleaks`（可选，缺失不阻塞），验证/提交前先扫描 `.memory/`、`.opencode/commands/` 与暂存区（放在 `markdownlint-cli2` 之前；命令、退出码与可接受字串处理见 `docs/ai-development-workflow.md` 第 10.4 节）；发现疑似泄漏只报告位置、不打印内容，未经用户确认不添加忽略、不改写历史。
 - [ ] `.memory/`、`.opencode/`、`opencode.json` 不参与项目构建或发布脚本。
 - [ ] `.memory/` 必须随代码提交，不加入 `.gitignore`。
 - [ ] 改动涉及模板不变量、记忆规则或产物边界时，同步更新 `AGENTS.md` 对应章节、模板内规则与权威文档/验证命令；本文件不重复维护不变量全文。

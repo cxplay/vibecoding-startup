@@ -9,11 +9,12 @@
 
 - **只检查，不修复**：不要安装/升级/卸载工具，不要修改 `opencode.json`、`PATH`、环境变量、profile、`.memory/`、git 状态或任何文件；不要重启服务；不要提交。
 - 先判断操作系统，只执行「通用检查」+ 当前系统章节；不要跨系统执行命令。
-- 优先只读命令与版本查询；默认不跑完整构建/测试、下载或上传。`markdownlint-cli2`、`lychee --offline` 和本地 `opencode api get /api/info` 属于检查项，可以执行。执行命令后同时核对退出码（PowerShell 用 `$LASTEXITCODE` 或 `$?`，Unix 用 `$?`）。
-- 不打印任何密钥、token、私钥或环境变量值；只报告名称/路径/版本。
+- 优先只读命令与版本查询；默认不跑完整构建/测试、下载或上传。`markdownlint-cli2`、`lychee --offline`、本地 `opencode api get /api/info` 与（若已安装）只读 `betterleaks` 扫描属于检查项，可以执行。执行命令后同时核对退出码（PowerShell 用 `$LASTEXITCODE` 或 `$?`，Unix 用 `$?`）。
+- 不打印任何密钥、token、私钥或环境变量值；只报告名称/路径/版本。`betterleaks` 扫描必须带 `--redact --no-banner --validate=false --analyze=false`，只报告命中路径/行号/规则 ID，不复述匹配内容；禁止使用 `-v`/`--validate`/`-a`/`--analyze`（会联系 provider，可能发送检测到的凭据）。
 - 每条检查输出 `PASS`、`FAIL` 或 `INFO`：
   - **核心必需项**（OpenCode 二选一、Git、ripgrep）不满足记 `FAIL`；
   - **质量工具**（Node/npm、`markdownlint-cli2`、`lychee`）缺失记 `INFO`；已安装但检查命令失败记 `FAIL`；
+  - **安全增强（可选推荐）**（`betterleaks`）：缺失记 `INFO`；已安装但扫描命令错误/不完整（退出码 `2`）记 `FAIL`；发现疑似泄漏（退出码 `1`）记 `FAIL`，只报告位置并提示按 `docs/ai-development-workflow.md` 第 10.4 节处理（疑似真实凭据安全处理；可接受字串由用户确认后最小范围放行），本清单不自行修复；
   - **可选推荐工具**（`yq`、`glow`、`delta`、`fzf`）、提示信息或需要人工在 TUI 确认的项记 `INFO`。
   - 不要因 `FAIL` 擅自善后，只报告证据与影响。
 - 最后输出汇总表与一句结论；表格列：`编号 | 结果 | 证据/说明`。
@@ -28,6 +29,7 @@
 - [ ] **C04 手动记忆结构**：`.memory/VERSION`（含合法 `memory_schema`/`template_release`）、`.memory/README.md`、`.memory/index.md`、`.memory/rules.md`、`.memory/state/{current,verify,open-issues,pending}.md`、`.memory/decisions/TEMPLATE.md`、`.memory/devlog/TEMPLATE.md`、`.memory/handoffs/{README,TEMPLATE}.md`、`.memory/incidents/{README,TEMPLATE}.md`、`.memory/archive/{README,INDEX}.md`，以及 `decisions/`、`devlog/`、`handoffs/`、`incidents/`、`archive/` 目录均存在；日期类文件采用 `YYYY/MM/YYYYMMDD-<slug>.md` 分片。
 - [ ] **C05 Markdown 配置**：根目录存在 `.markdownlint-cli2.jsonc`（自动发现名，不是 `.markdownlint-cli2.json`）；其中包含 `.memory/**/*.md` 与 `.opencode/commands/*.md` 的 globs，并按项目配置构建/缓存目录忽略项。
 - [ ] **C06 隐藏目录检索**：`.memory/` 与 `.opencode/` 是隐藏目录。`rg --hidden --no-ignore -n "记忆" .memory` 能返回结果；PowerShell 用 `Get-ChildItem -Force .memory`、Unix 用 `ls -A .memory` 能看到文件（不能因普通搜索无结果判为缺失）。
+- [ ] **C06a 泄露扫描（安全增强，可选）**：若已安装 `betterleaks`（用 `betterleaks -V` 确认 v2+），运行只读扫描：`betterleaks fs .memory .opencode/commands --redact --no-banner --validate=false --analyze=false --ignore-file .betterleaksignore`（若 `.betterleaksignore` 不存在则省略该参数并提示模板基线缺失）。不要直接扫描 `.`（会包含 `.git`）。按退出码判定：`0` 记 `PASS`；`1` 记 `FAIL`（疑似泄漏；只报告路径/行号/规则 ID，不打印或复述匹配内容，并提示处理方式：疑似真实凭据建议立即轮换/撤销并移除；若为可接受字串，须先由用户确认，再按 [`docs/ai-development-workflow.md`](docs/ai-development-workflow.md) 第 10.4 节用行内 `betterleaks:allow` 或 `.betterleaksignore` 精确值指纹最小范围处理；本清单只检查不修复）；`2` 记 `FAIL`（工具/扫描错误或不完整）；未安装记 `INFO`（核心闭环不依赖；`/memory-audit` 仍可用 `rg` 正则兜底）。
 - [ ] **C07 Markdown 检查（质量项）**：若已安装 `markdownlint-cli2` 与 `lychee`，运行 `markdownlint-cli2`（退出码 0）与 `lychee --offline --no-progress docs/ai-development-workflow.md .memory/README.md`（无错误链接），失败记 `FAIL`；任一工具缺失记 `INFO`（说明核心闭环不依赖它们）。
 - [ ] **C08 Git 信息（INFO）**：报告当前分支、`git rev-parse --short HEAD`、`git status --short` 是否有未提交改动；工作区有改动不影响环境检查通过。
 - [ ] **C09 适配占位（INFO）**：用 `rg --hidden --no-ignore -n '<!-- TODO\(project\):' AGENTS.md .memory docs/ai-development-workflow.md ENVIRONMENT_CHECKLIST.md` 检查根自举文档是否仍有未填写的项目占位注释；有则提示项目尚未完成适配（不影响工具链检查）。模板内预期占位在 `template/` 下单独核对。
@@ -45,6 +47,7 @@
 | Node.js（或版本管理器管理的 Node）与 `npm` | 质量工具 | 用于安装/运行 `markdownlint-cli2`；确保非交互 shell 可见 |
 | `markdownlint-cli2` | 质量工具 | Markdown 检查 |
 | `lychee` | 质量工具 | 本地链接检查 |
+| `betterleaks`（v2+，可选推荐） | 安全增强 | 扫描 `.memory/`、`.opencode/commands/` 与暂存区中的机密；使用 `--redact` 与显式 `--ignore-file .betterleaksignore`；缺失记 `INFO` |
 | `yq` | 可选推荐（v4） | 校验 YAML/frontmatter |
 | `glow` | 可选推荐（人工阅读 Markdown） | 预览 `.memory/` 文档 |
 | `delta` | 可选推荐 | 更清晰的 `git diff` |
@@ -73,17 +76,17 @@
   if ($oc) { & $oc.Source --version; "EXIT: $LASTEXITCODE" } else { "MISSING: opencode / opencode-cli" }
   ```
 
-- [ ] **W05 质量与可选工具（INFO；已安装但检查失败记 FAIL）**：逐项检查 `node`、`npm`、`markdownlint-cli2`、`lychee`（质量工具）与 `yq`、`glow`、`delta`、`fzf`（可选推荐）。缺失记 `INFO`；已安装但版本/帮助命令失败记 `FAIL`。
+- [ ] **W05 质量、安全与可选工具（INFO；已安装但检查失败记 FAIL）**：逐项检查 `node`、`npm`、`markdownlint-cli2`、`lychee`（质量工具）、`betterleaks`（安全增强，可选推荐）与 `yq`、`glow`、`delta`、`fzf`（可选推荐）。缺失记 `INFO`；已安装但版本/帮助命令失败记 `FAIL`。
 
   ```powershell
-  foreach ($t in 'node','npm','markdownlint-cli2','lychee','yq','glow','delta','fzf') {
+  foreach ($t in 'node','npm','markdownlint-cli2','lychee','betterleaks','yq','glow','delta','fzf') {
     $c = Get-Command $t -ErrorAction SilentlyContinue
     if ($c) { "{0}: {1}" -f $t, $c.Source } else { "MISSING (INFO): $t" }
   }
   ```
 
 - [ ] **W06 非交互 PATH（INFO）**：若使用 Node 版本管理器，检查当前非交互 shell 能否解析 `node`、`npm`、`markdownlint-cli2`；仅交互 profile 生效时记 `INFO`，说明干净启动可能失效。
-- [ ] **W07 项目工具**：本项目是纯 Markdown 模板仓库，无额外构建工具；验证依赖 `markdownlint-cli2`、`lychee`、`rg`（见根 `AGENTS.md`「环境与常用命令」）。
+- [ ] **W07 项目工具**：本项目是纯 Markdown 模板仓库，无额外构建工具；验证依赖 `markdownlint-cli2`、`lychee`、`rg`（见根 `AGENTS.md`「环境与常用命令」）；`betterleaks` 为可选安全增强（见 C06a，缺失不阻塞）。
 
 ## Linux
 
@@ -105,16 +108,16 @@
   if [ -n "$oc" ]; then "$oc" --version; echo "EXIT: $?"; else echo "MISSING: opencode / opencode-cli"; fi
   ```
 
-- [ ] **L05 质量与可选工具（INFO；已安装但检查失败记 FAIL）**：检查 `node`、`npm`、`markdownlint-cli2`、`lychee`（质量工具）与 `yq`、`glow`、`delta`、`fzf`（可选推荐）。缺失记 `INFO`；已安装但版本/帮助命令失败记 `FAIL`。
+- [ ] **L05 质量、安全与可选工具（INFO；已安装但检查失败记 FAIL）**：检查 `node`、`npm`、`markdownlint-cli2`、`lychee`（质量工具）、`betterleaks`（安全增强，可选推荐）与 `yq`、`glow`、`delta`、`fzf`（可选推荐）。缺失记 `INFO`；已安装但版本/帮助命令失败记 `FAIL`。
 
   ```bash
-  for t in node npm markdownlint-cli2 lychee yq glow delta fzf; do
+  for t in node npm markdownlint-cli2 lychee betterleaks yq glow delta fzf; do
     if command -v "$t" >/dev/null 2>&1; then echo "$t: $(command -v "$t")"; else echo "MISSING (INFO): $t"; fi
   done
   ```
 
 - [ ] **L06 Node / npm 全局工具（INFO）**：若使用 Node 版本管理器，检查当前非交互 shell 能否解析 `node`、`npm`、`markdownlint-cli2`；仅交互 profile 生效时记 `INFO`。
-- [ ] **L07 项目工具**：本项目是纯 Markdown 模板仓库，无额外构建工具；验证依赖 `markdownlint-cli2`、`lychee`、`rg`（见根 `AGENTS.md`「环境与常用命令」）。
+- [ ] **L07 项目工具**：本项目是纯 Markdown 模板仓库，无额外构建工具；验证依赖 `markdownlint-cli2`、`lychee`、`rg`（见根 `AGENTS.md`「环境与常用命令」）；`betterleaks` 为可选安全增强（见 C06a，缺失不阻塞）。
 
 ## macOS
 
@@ -137,16 +140,16 @@
   echo "PATH=$PATH"
   ```
 
-- [ ] **M05 质量与可选工具（INFO；已安装但检查失败记 FAIL）**：检查 `node`、`npm`、`markdownlint-cli2`、`lychee`（质量工具）与 `yq`、`glow`、`delta`、`fzf`（可选推荐）。缺失记 `INFO`；已安装但版本/帮助命令失败记 `FAIL`。
+- [ ] **M05 质量、安全与可选工具（INFO；已安装但检查失败记 FAIL）**：检查 `node`、`npm`、`markdownlint-cli2`、`lychee`（质量工具）、`betterleaks`（安全增强，可选推荐）与 `yq`、`glow`、`delta`、`fzf`（可选推荐）。缺失记 `INFO`；已安装但版本/帮助命令失败记 `FAIL`。
 
   ```bash
-  for t in node npm markdownlint-cli2 lychee yq glow delta fzf; do
+  for t in node npm markdownlint-cli2 lychee betterleaks yq glow delta fzf; do
     if command -v "$t" >/dev/null 2>&1; then echo "$t: $(command -v "$t")"; else echo "MISSING (INFO): $t"; fi
   done
   ```
 
 - [ ] **M06 Node / npm 全局工具（INFO）**：若使用 Node 版本管理器，检查非交互 shell 能否解析 `node`、`npm`、`markdownlint-cli2`；缺失或仅 profile 生效记 `INFO`。
-- [ ] **M07 项目工具**：本项目是纯 Markdown 模板仓库，无额外构建工具；验证依赖 `markdownlint-cli2`、`lychee`、`rg`（见根 `AGENTS.md`「环境与常用命令」）。
+- [ ] **M07 项目工具**：本项目是纯 Markdown 模板仓库，无额外构建工具；验证依赖 `markdownlint-cli2`、`lychee`、`rg`（见根 `AGENTS.md`「环境与常用命令」）；`betterleaks` 为可选安全增强（见 C06a，缺失不阻塞）。
 
 ## 最终报告模板
 
@@ -157,6 +160,7 @@ FAIL: [...]（仅核心必需项缺失或已安装检查失败；若为空写 �
 INFO: [...]（含缺失的质量/可选工具、服务未启动等提示）
 核心闭环：可用 / 存在阻塞（列出最小修复项，仅报告，不执行）
 质量检查：完整 / 缺少部分工具（仅报告，不执行修复）
+安全扫描：通过 / 未安装（INFO）/ 发现疑似泄漏或扫描错误（FAIL，见 C06a）
 ```
 
 只报告检查结果与证据；除非用户明确要求，不要执行任何修复动作。

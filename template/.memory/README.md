@@ -87,7 +87,7 @@
 | `/memory-audit` | 审计 `.memory/`：断链、索引漏项、过期/失效、重复、任务/生命周期、预算、泄密；支持可选的继任演练（Project Succession Drill） |
 | `/commit [范围或备注]` | 按 `AGENTS.md` 已声明提交规范将当前相关改动拆分为原子提交（不 push；项目 `permissions` 也拒绝） |
 
-> **隐藏目录提醒**：`.memory/` 与 `.opencode/` 以点开头，shell 里 `rg pattern` 默认跳过它们。推荐检索命令：`rg --hidden --no-ignore -n "关键字" .memory`（`--no-ignore` 同时绕过 `.gitignore`/`.git/info/exclude` 等忽略规则）。PowerShell 列目录用 `Get-ChildItem -Force`。不要因为普通搜索没结果就认为记忆不存在。详见 [`doc/ai-development-workflow.md`](../doc/ai-development-workflow.md) 第 10.4 节。
+> **隐藏目录提醒**：`.memory/` 与 `.opencode/` 以点开头，shell 里 `rg pattern` 默认跳过它们。推荐检索命令：`rg --hidden --no-ignore -n "关键字" .memory`（`--no-ignore` 同时绕过 `.gitignore`/`.git/info/exclude` 等忽略规则）。PowerShell 列目录用 `Get-ChildItem -Force`。不要因为普通搜索没结果就认为记忆不存在。详见 [`doc/ai-development-workflow.md`](../doc/ai-development-workflow.md) 第 10.5 节。
 
 ## 任务模型（单一方案）
 

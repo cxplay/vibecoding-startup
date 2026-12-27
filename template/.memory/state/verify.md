@@ -9,7 +9,7 @@
 - 完整不变量与权威说明：[`AGENTS.md`](../../AGENTS.md)「不可破坏的不变量」
 - 修改前检查命令：
 
-<!-- TODO(project): 列出运行测试 / lint / 类型检查 / 关键不变量校验的最小命令；如无则注明「以 AGENTS.md 与项目测试为准」。 -->
+<!-- TODO(project): 列出运行测试 / lint / 类型检查 / 关键不变量校验的最小命令；若项目已安装 betterleaks，把 10.4 节泄露扫描放在 markdownlint 等质量检查之前（缺失不阻塞）；如无则注明「以 AGENTS.md 与项目测试为准」。 -->
 
 ## 工作流与安全（通用）
 
@@ -19,6 +19,7 @@
 - [ ] 证据冲突按优先序（现行代码/测试/权威规格 > `[observed]` > `[stated]` > `[inferred]` > `[suggested]`/pending）比较，不按新旧决定；`reopen_when` 条件出现时标 `needs_review` 复核。
 - [ ] 修改文件前先查 `.memory/rules.md` 索引与引用当前路径/症状的记忆；记忆与现场冲突时以现行代码/测试/权威规格为准，不按新旧决定，必要时报告并询问；`state/pending.md` 草稿不作为事实引用。
 - [ ] 不把密钥、token、私钥、真实凭据写入 `.memory/`、日志、提交或仓库；日志/记忆中的敏感 URL 去凭据与查询参数。
+- [ ] 如已安装 `betterleaks`（可选，缺失不阻塞），验证/提交前先扫描 `.memory/`、`.opencode/commands/` 与暂存区（放在 `markdownlint-cli2` 之前；命令、退出码与可接受字串处理见 `doc/ai-development-workflow.md` 第 10.4 节）；发现疑似泄漏只报告位置、不打印内容，未经用户确认不添加忽略、不改写历史。
 - [ ] `.memory/`、`.opencode/`、`opencode.json` 不参与项目构建或发布脚本。
 - [ ] `.memory/` 必须随代码提交，不加入 `.gitignore`。
 - [ ] 改动涉及协议/格式/安全/兼容性/公开 API 等不变量时，同步更新 `AGENTS.md` 对应章节与权威文档/测试；本文件不重复维护不变量全文。
