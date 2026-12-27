@@ -25,8 +25,8 @@
 
 ### 兼容性
 
-- `memory_schema: 1.0.0`：首次正式记忆格式版本；`0.x` 原型项目需按升级指南手动迁移（不自动重写历史记录）。
+- `memory_schema: 1.0.0`：首次正式记忆格式版本；`0.1.0-prototype` 原型项目需按升级指南手动迁移（不自动重写历史记录）。
 
-## [0.x 原型] - 2026-12-28（初始提交 `94ddc34`）
+## [0.1.0-prototype] - 2026-12-28（tag `v0.1.0-prototype`，初始提交 `94ddc34`）
 
 原型记忆系统：扁平 `decisions/NNNN-slug.md`、`devlog/YYYY-MM-DD.md`、`handoffs/YYYY-MM-DD-slug.md`，无 `rules.md`/`incidents/`/`pending.md`/`archive/`/`VERSION`；未提供版本化升级契约，仅作为历史基线。

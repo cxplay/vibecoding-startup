@@ -8,7 +8,7 @@
 |---|---|---|
 | 模板发布版本 | 本仓库 Git tag（如 `v1.0.0`）与 [`CHANGELOG.md`](../CHANGELOG.md) | 整个 `template/` 产物（文档、命令、配置、检查清单）的发布版本 |
 | 记忆系统格式版本 | `.memory/VERSION` 的 `memory_schema` | `.memory/` 目录结构、frontmatter 字段、状态枚举、命名与升级规则的兼容版本 |
-| 模板来源版本 | `.memory/VERSION` 的 `template_release` | 目标项目最初使用/最近升级所依据的模板发布版本，用于查发布说明 |
+| 模板来源版本 | `.memory/VERSION` 的 `template_release` | 目标项目最近一次升级（或初始适配）所依据的模板发布版本，仅记录一个值；用于查发布说明 |
 | 目标项目版本 | 目标项目自己的发布体系 | 与模板/记忆系统无关，不由模板管理 |
 
 `template/.memory/VERSION` 与模板仓库根 `.memory/VERSION` 使用相同纯文本键值格式：
@@ -27,52 +27,54 @@ template_release: 1.0.0
 - **Minor**：向后兼容的新增可选字段、模板、命令增强、文档/规则补充；目标项目可合并对应文件或手工同步。
 - **Patch**：文字修正、链接/检查修复、无结构影响的修正。
 
-模板发布版本可以独立于 `memory_schema` 递增（例如模板 `1.1.0` 仍使用 `memory_schema: 1.0.0`）。
+模板发布版本可以独立于 `memory_schema` 递增（例如模板 `1.1.0` 仍使用 `memory_schema: 1.0.0`）。`template_release` 按模板发布 SemVer 更新：模板发布 Major 不强制 `memory_schema` Major，但 `memory_schema` Major 变化时必须同步更新 `template_release` 到提供该迁移的模板版本。
 
 ## 3. 通用升级流程（目标项目）
 
 模板是手动复制产物，不是依赖包；升级必须由用户/维护者显式执行，**不得自动重写目标项目历史记忆**。
 
-1. **确认版本**：读取目标项目 `.memory/VERSION` 的 `memory_schema`/`template_release`；对照本仓库 `CHANGELOG.md` 与本文判断兼容性。缺失 `VERSION`（旧原型）视为 `0.x`，先走迁移章节。
+1. **确认版本**：读取目标项目 `.memory/VERSION` 的 `memory_schema`/`template_release`；对照本仓库 `CHANGELOG.md` 与本文判断兼容性。若 `.memory/VERSION` 缺失，**不要直接假定为 0.x**：先核对是否匹配原型指纹（存在扁平 `decisions/NNNN-*.md` / `devlog/YYYY-MM-DD.md` / `handoffs/YYYY-MM-DD-*.md`，且无 `rules.md`/`state/pending.md`/`archive/`）；指纹匹配才按第 4 节迁移；指纹不明或结构混合则停止并询问用户/维护者，不自动推断。
 2. **准备工作**：提交/备份目标项目当前状态；在被保护的分支或可回滚工作区操作；保留目标项目已有的 `AGENTS.md` 定制、决策、日志、事故、归档与数据。
 3. **按主要版本处理**：
    - 同一 major：按 changelog 合并模板文档/命令/配置/规则；保留目标项目自定义内容；不要覆盖已有历史记忆。
    - major 变化：按对应迁移指南逐项处理结构/字段/命名迁移，确认无误后再更新 `memory_schema`。
+   - 当前 `/memory-audit` 支持的 `memory_schema` 为 `1.x`（本模板发布 1.0.0）；遇到更高 major 或无法识别的格式应停止升级并询问维护者，不猜测迁移。
 4. **手动合并**：`AGENTS.md`、`.memory/README.md`、`opencode.json`、命令与检查清单可能与目标项目已有定制冲突，需人工合并；不得盲目覆盖。
-5. **更新版本标记**：将 `.memory/VERSION` 的 `template_release` 更新为目标模板版本；仅在完成结构迁移后更新 `memory_schema`。
+5. **更新版本标记**：完成结构迁移并通过验证后，再创建/更新 `.memory/VERSION`（`memory_schema` 与 `template_release` 同步为目标版本；迁移前不要提前写入 1.0 的 `VERSION`）。`template_release` 只记录最近一次升级所依据的模板版本。
 6. **验证与记录**：运行 `/memory-audit`、`markdownlint-cli2`、`lychee --offline` 与占位检索（如有）；将升级决策写入 `.memory/decisions/`（或按项目规则记录 devlog/handoff）；旧历史/归档保持可追溯。
 7. **回滚**：如升级失败，使用 git 回退未提交变更或恢复升级前提交；不要删除旧记忆规避问题。
 
 ## 4. 原型 `0.x` → 1.0.0 迁移说明
 
-原型基线为初始提交 `94ddc34`（`template/.memory` 仅含 `README.md`、`index.md`、`decisions/`、`devlog/`、`handoffs/README.md`、`state/current.md`、`state/open-issues.md`、`state/verify.md`）。旧原型没有 `VERSION`、`rules.md`、`incidents/`、`pending.md`、`archive/`，路径为扁平命名。升级到 1.0.0 建议按以下步骤**手工迁移**：
+原型基线为初始提交 `94ddc34`（tag `v0.1.0-prototype`；`template/.memory` 仅含 `README.md`、`index.md`、`decisions/`、`devlog/`、`handoffs/README.md`、`state/current.md`、`state/open-issues.md`、`state/verify.md`）。旧原型没有 `VERSION`、`rules.md`、`incidents/`、`pending.md`、`archive/`，路径为扁平命名。确认指纹匹配后，升级到 1.0.0 建议按以下步骤**手工迁移**：
 
 1. **不要覆盖旧历史**：先提交/备份现有 `.memory/`；保留旧文件内容作为原始证据，必要时先将旧文件移入临时备份目录。
-2. **补齐 1.0.0 结构**：
-   - 从新模板复制 `.memory/VERSION`、`.memory/README.md`、`index.md`、`rules.md`、`incidents/`、`archive/`、`state/pending.md`、`state/current.md`/`verify.md`/`open-issues.md` 骨架；
-   - 保留并合入目标项目已有 `state/verify.md` 的项目检查命令与任何自定义规则；
+2. **补齐 1.0.0 结构**（先不要写入 `VERSION`）：
+   - 从新模板复制 `.memory/README.md`、`index.md`、`rules.md`、`decisions/TEMPLATE.md`、`devlog/TEMPLATE.md`、`handoffs/README.md`、`handoffs/TEMPLATE.md`、`incidents/README.md`、`incidents/TEMPLATE.md`、`archive/README.md`、`archive/INDEX.md`、`state/pending.md` 与 `state/current.md`/`verify.md`/`open-issues.md` 的空白结构；**不要直接覆盖目标项目已有 `state/current.md`/`verify.md`/`open-issues.md`**，需合并保留其项目内容。
+   - 保留并合入目标项目已有 `state/verify.md` 的项目检查命令与任何自定义规则；旧 `state/open-issues.md` 的未解决项合并保留（已解决项按需标注并可归档），不得丢弃。
    - 复制 1.0.0 的命令模板（`.opencode/commands/`）、`AGENTS.md` 通用章节、`opencode.json` 的 `compaction`/`permissions`、`ENVIRONMENT_CHECKLIST.md` 与 `.markdownlint-cli2.jsonc`，与目标项目已有内容手工合并。
-3. **迁移旧记忆文件**（建议逐个手工移动/重命名，旧内容进入新结构并更新索引，不要静默丢失）：
-   - `decisions/NNNN-slug.md` → `decisions/YYYY/MM/YYYYMMDD-<slug>.md`；按新模板补 `date`/`title`/`scope`/`last_verified`/`reopen_when`/`cues`/`refs` 等元数据；旧编号保留在正文/refs 中便于追溯。
-   - `devlog/YYYY-MM-DD.md` → 按主题拆分为 `devlog/YYYY/MM/YYYYMMDD-<slug>.md`（单主题单文件），补 `date`/`title`/`status`/`last_verified`/`task`/`cues`/`refs`；内容保持原意，可标注迁移来源。
-   - `handoffs/YYYY-MM-DD-<slug>.md` → `handoffs/YYYY/MM/YYYYMMDD-<slug>.md`，补 `task`/`branch`/`worktree`/`status`（历史交接可标 `done`/`superseded`）与 `refs`。
-   - `state/current.md`：旧版「已完成/已知漂移」内容移入 devlog / `open-issues.md`/归档，只保留「项目现状」与「当前焦点」指针；旧内容不要丢失。
-   - `index.md`：按 1.0.0 重新整理为当前状态入口 + 决策表 + 活动 handoff 表；历史项可按归档规则处理。
-4. **保留与去重**：旧 `state/verify.md` 只保留检查命令/链接；旧决策/日志/交接的重复历史可保留在归档或原路径并在 `index.md`/归档索引登记，不静默删除；事故/规则如需新增按 1.0.0 模板补记。
-5. **验证**：运行 `/memory-audit` 检查结构、链接、索引、版本标记与跨文件引用；人工审查新旧记忆对照；将迁移记录写为一条决策或 devlog，并把 `.memory/VERSION` 更新为 `memory_schema: 1.0.0` / `template_release: 1.0.0`。
+3. **迁移旧记忆文件**（建议逐个手工移动/重命名，旧内容进入新结构并更新索引，不要静默丢失；**`last_verified` 保留原记录日期或标 `needs_review`，禁止刷成迁移当天**）：
+   - `decisions/NNNN-slug.md` → `decisions/YYYY/MM/YYYYMMDD-<slug>.md`；按新模板补必填 `id`（建议 `YYYYMMDD-<slug>`）、`date`、`title`、`status`（历史已接受用 `accepted`）、`scope`、`last_verified`（原日期或 `needs_review`）、`reopen_when`、`cues`、`refs` 等元数据；旧编号保留在正文/refs 中便于追溯。
+   - `devlog/YYYY-MM-DD.md` → 按主题拆分为 `devlog/YYYY/MM/YYYYMMDD-<slug>.md`（单主题单文件），补 `date`/`title`/`status`（`active`）/`last_verified`（原日期，无法确认标 `needs_review`）/`task`/`cues`/`refs`；内容保持原意，可标注迁移来源。
+   - `handoffs/YYYY-MM-DD-<slug>.md` → `handoffs/YYYY/MM/YYYYMMDD-<slug>.md`，补必填 `status`（历史交接可标 `done`/`superseded`）、`date`、`task`、`branch`、`worktree`（可选）、`head`、`refs`，并与 `state/current.md` 的当前焦点指针一致。
+   - `state/current.md`：合并保留「项目现状」；旧版「已完成」内容移入 devlog 或归档，旧版「已知漂移」移入 `open-issues.md` 或归档；旧版「当前工作/下一步」如仍有效则转为活动 handoff/新 `current.md` 的当前焦点（或保留在交接文档），旧内容不要丢失。
+   - `index.md`：按 1.0.0 重新整理为当前状态入口 + 决策表 + 活动 handoff 表（含 task/现场）；历史项可按归档规则处理并登记 `archive/INDEX.md`。
+4. **保留与去重**：旧 `state/verify.md` 只保留检查命令/链接；旧决策/日志/交接的重复历史可保留在归档或原路径并在 `index.md`/归档索引登记，不静默删除；事故/规则如需新增按 1.0.0 模板补记；重命名/移动后扫描 `.memory/` 与相关文档中指向旧路径的引用并更新（原路径可保留在 `refs`/正文说明）。
+5. **验证与写入版本**：运行 `/memory-audit` 检查结构、链接、索引、版本标记与跨文件引用；人工审查新旧记忆对照；将迁移记录写为一条决策或 devlog；确认通过后再创建 `.memory/VERSION`，写入 `memory_schema: 1.0.0` / `template_release: 1.0.0`（不在迁移前提前写入）。
 
 ## 5. `/memory-audit` 版本检查
 
-`/memory-audit` 会检查 `.memory/VERSION` 是否存在、字段格式是否合法，并提示：
+`/memory-audit` 会检查 `.memory/VERSION` 是否存在、字段格式是否合法，并按当前支持范围（`memory_schema` 1.x）核对关键结构（`rules.md`、`incidents/`、`state/pending.md`、`archive/`、日期分片等），提示：
 
-- 缺失 `VERSION`：疑似 `0.x` 原型或未完成适配，建议参考本文迁移；
-- `memory_schema` 与当前模板/目录结构不一致：先按对应版本的升级/迁移文档处理；
+- 缺失 `VERSION`：疑似 `0.x` 原型或未完成适配，需先对照原型指纹与本文第 4 节，不自动视为 0.x；
+- `memory_schema` 主版本不在当前支持范围（非 1.x）或与目录结构明显不符（声明 1.x 但缺少关键结构）：先按对应版本的升级/迁移文档处理；遇到未知 major 停止并询问；
+- 若模板仓库同时存在根 `.memory/VERSION` 与 `template/.memory/VERSION`，两者应一致；
 - 不得自动修改版本号或自动迁移历史记忆，需用户确认。
 
 ## 6. 发布维护者清单（模板仓库）
 
-1. 更新 `template/.memory/VERSION` 与根 `.memory/VERSION`（`memory_schema` 仅在格式兼容性变化时改）。
-2. 更新 `CHANGELOG.md`（版本、日期、意义、兼容性）与必要的升级/迁移说明。
-3. 按本仓库 `AGENTS.md` 与 `README.md` 同步根自举文件与 `template/` 对应文件。
+1. 更新 `template/.memory/VERSION` 与根 `.memory/VERSION`（`memory_schema` 仅在格式兼容性变化时改；两处保持一致）。
+2. 更新 `CHANGELOG.md`（版本、日期、意义、兼容性、tag 名）与必要的升级/迁移说明。
+3. 按本仓库 `AGENTS.md` 与 `README.md` 同步根自举文件与 `template/` 对应文件；显式核对根 `docs/ai-development-workflow.md` 与 `template/doc/ai-development-workflow.md`（路径差异除外内容同步）、根与模板 `AGENTS.md`/`.memory/README.md`/`ENVIRONMENT_CHECKLIST.md`/`.opencode/commands/**`/`opencode.json`/`.markdownlint-cli2.jsonc`。
 4. 运行 `markdownlint-cli2`、`lychee --offline`、占位/边界检索与 `/memory-audit`。
-5. 提交后创建带说明的 Git tag（如 `v1.0.0`）；不要自动 push。
+5. 提交后创建带说明的 Git tag（如 `v1.0.0`）；tag 需由维护者在合适时手动 push，不自动 push。

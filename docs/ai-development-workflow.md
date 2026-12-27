@@ -396,6 +396,7 @@ AI 负责执行与整理，人类负责目标、取舍、验收、**选择记忆
 - **待确认草稿（pending）如何使用**：L2/L3 自动捕获的未确认候选在 `state/pending.md`（`<type>` + `proposal_status: pending` + 独立 `evidence_source`；不是事实）；用 `/remember` 或 `/recap` 确认后提升到正式文件，保留原 `evidence_source` 并标 `[x] 已提升 → <路径>（确认人/日期）` 留痕（不直接抹掉）；`/memory-audit` 检查过期/重复/积压与归档到 `archive/pending/`，预算 ≤60 行。
 - **归档（Cold）如何操作**：`/memory-audit` 提出归档候选，用户明确确认后按 `.memory/archive/README.md` 将冷记录移入 `.memory/archive/`（保留分类/路径结构）并登记 `archive/INDEX.md`、更新活动索引与 `superseded` 链；原文不删除，仍可用 `rg --hidden --no-ignore -n "关键字" .memory/archive` 检索；冷启动不读 archive。
 - **如何做继任演练**：执行 `/memory-audit succession`（或 `继任演练`），按 7 问、限时、文件映射输出 PASS/PARTIAL/FAIL、加载量、耗时与缺口，不直接修改文件。
+- **如何判断/升级记忆系统版本**：读取 `.memory/VERSION` 的 `memory_schema`（当前支持 1.x）与 `template_release`；升级前对照 `docs/upgrading-memory-system.md` 与上游发布说明手动合并并保留历史记忆，`/memory-audit` 会检查版本标记与关键结构；不自动迁移或重写历史。
 - **记忆之间或与代码冲突怎么办**：不要按新旧直接采信；按 `.memory/README.md`「冲突处理」比较范围/证据/例外，未验证矛盾报告并询问，确认后更新权威文件并保留 `supersedes`/`superseded-by`。
 - **手动 compaction 与 `.memory/` 的区别**：手动 compaction 只改变当前会话消息，不生成仓库文件；`/recap` 才是跨会话、可审查的持久化。
 
