@@ -22,6 +22,7 @@
 | 2026-12-28 | 20261228-configurable-memory-permissions | 记忆系统采用可配置写入权限等级（L0–L3，默认 L2） | accepted | [`decisions/2026/12/20261228-configurable-memory-permissions.md`](decisions/2026/12/20261228-configurable-memory-permissions.md) |
 | 2026-12-28 | 20261228-template-product-boundary | 设计哲学作为模板设计源，不随 template 产物分发 | accepted | [`decisions/2026/12/20261228-template-product-boundary.md`](decisions/2026/12/20261228-template-product-boundary.md) |
 | 2026-12-28 | 20261228-task-handoff-pending-archive | 单一任务模型：按现场 handoff、pending 草稿与冷归档 | accepted | [`decisions/2026/12/20261228-task-handoff-pending-archive.md`](decisions/2026/12/20261228-task-handoff-pending-archive.md) |
+| 2026-12-28 | 20261228-memory-system-versioning | 引入模板发布与记忆格式版本标记及升级指南 | accepted | [`decisions/2026/12/20261228-memory-system-versioning.md`](decisions/2026/12/20261228-memory-system-versioning.md) |
 
 ## 会话交接（handoffs/）
 
