@@ -3,6 +3,25 @@
 本文件为 `/memory-audit` 提供**可选、只读、机械检查**片段：用于减少各项目重复实现检查脚本的成本，协助发现结构、版本、索引、frontmatter、预算、归档与敏感内容位置问题。它**不替代 `/memory-audit` 的语义审查**（冲突、过期、重复、结论合理性、权限与风险判断仍由 agent/人完成），也不要求特定运行时或额外依赖；缺少 Python/工具时跳过对应片段即可，不影响模板核心闭环。
 
 > 所有片段只读，不修改文件；不要在输出中打印疑似秘密值，只报告文件与行号。
+>
+> **输出语义**：`ERROR` 需处理/确认；预算软预警 `WARN` 属提示（未登记例外），`state/verify.md`「已知预算例外（INFO）」中已登记的超限输出 `INFO` 并带原因；疑似敏感模式只报告位置，不打印内容。片段只做机械辅助，不替代 `/memory-audit` 语义审查。
+
+## 0. 最短快速检查（必需文件 + 预算 + 忽略规则）
+
+```powershell
+$required = @('.memory/VERSION','.memory/README.md','.memory/index.md','.memory/rules.md',
+  '.memory/handoffs/README.md','.memory/handoffs/TEMPLATE.md',
+  '.memory/incidents/README.md','.memory/incidents/TEMPLATE.md',
+  '.memory/archive/README.md','.memory/archive/INDEX.md',
+  '.memory/state/current.md','.memory/state/verify.md',
+  '.memory/state/open-issues.md','.memory/state/pending.md')
+foreach ($f in $required) { if (-not (Test-Path $f)) { "ERROR MISSING: $f" } }
+if (Test-Path '.memory/VERSION') { Get-Content '.memory/VERSION' }
+foreach ($p in @(@('AGENTS.md',200),@('.memory/state/current.md',40),@('.memory/state/verify.md',80),@('.memory/state/open-issues.md',60),@('.memory/state/pending.md',60),@('.memory/index.md',200),@('.memory/archive/INDEX.md',200))) {
+  if ((Test-Path $p[0]) -and ((Get-Content $p[0] | Where-Object { $_ -match '\S' }).Count -gt $p[1])) { "OVER(INFO/WARN): $($p[0]) 超过 $($p[1]) 非空行（先查 state/verify.md 已知预算例外）" }
+}
+git check-ignore -v .memory
+```
 
 ## 1. 必需文件与版本标记（PowerShell）
 
@@ -35,14 +54,14 @@ $budgets = @{
 foreach ($f in $budgets.Keys) {
   if (Test-Path $f) {
     $n = (Get-Content $f | Where-Object { $_ -match '\S' }).Count
-    if ($n -gt $budgets[$f]) { "OVER(INFO): $f $n/$($budgets[$f]) 非空行" }
+    if ($n -gt $budgets[$f]) { "OVER: $f $n/$($budgets[$f]) 非空行（已登记 state/verify.md 已知例外观 INFO，否则 WARN）" }
   }
 }
 Get-Content .memory/state/current.md | Select-String '活动交接'
 git check-ignore -v .memory  # 应无输出；有输出表示 .memory 被忽略
 ```
 
-`AGENTS.md` 超过 200 非空行是软预警（`INFO`），优先精简/摘要化/拆分/归档，不删除项目不变量与仓库地图；确有必要的例外可记录原因。
+`AGENTS.md` 超过 200 非空行是软预警：优先精简/摘要化/拆分/归档，不删除项目不变量与仓库地图；确有必要的例外请登记到 `.memory/state/verify.md`「已知预算例外（INFO）」（文件/当前非空行/上限/原因/复核条件），已登记为 `INFO`，未登记提示 `WARN`。
 
 ## 3. 结构 / frontmatter / 索引覆盖只读脚本（可选 Python 3 标准库）
 
@@ -59,7 +78,7 @@ from pathlib import Path
 
 root = Path(sys.argv[1] if len(sys.argv) > 1 else ".").resolve()
 mem = root / ".memory"
-errors, warnings = [], []
+errors, warnings, infos = [], [], []
 
 
 def read_front(path):
@@ -175,12 +194,19 @@ budgets = {
     ".memory/state/open-issues.md": 60,
     ".memory/state/pending.md": 60,
 }
+verify_path = mem / "state/verify.md"
+verify_text = verify_path.read_text(encoding="utf-8", errors="replace") if verify_path.exists() else ""
+m_exc = re.search(r"## 已知预算例外[^\n]*\n(.*?)(?=\n## |\Z)", verify_text, re.S)
+known_exceptions = m_exc.group(1) if m_exc else ""
 for rel, limit in budgets.items():
     p = root / rel
     if p.exists():
         n = sum(1 for line in p.read_text(encoding="utf-8", errors="replace").splitlines() if line.strip())
         if n > limit:
-            warnings.append(f"{rel}: {n}/{limit} 非空行（软预算，建议精简/归档）")
+            if rel in known_exceptions or p.name in known_exceptions:
+                infos.append(f"{rel}: {n}/{limit} 非空行（已登记预算例外，原因见 .memory/state/verify.md）")
+            else:
+                warnings.append(f"{rel}: {n}/{limit} 非空行（软预算未登记例外，建议精简/归档或登记到 state/verify.md）")
 if (mem / "rules.md").exists():
     text = (mem / "rules.md").read_text(encoding="utf-8", errors="replace")
     m = re.search(r"## 索引[^\n]*\n(.*?)(?=\n## |\Z)", text, re.S)
@@ -208,13 +234,15 @@ for base in [mem, root / ".opencode/commands"]:
                 if secret_re.search(line):
                     errors.append(f"{p.relative_to(root)}:{i}: 疑似敏感模式（仅报告位置，不打印内容）")
 
+for msg in infos:
+    print("INFO:", msg)
 for msg in warnings:
     print("WARN:", msg)
 for msg in errors:
     print("ERROR:", msg)
-if not errors and not warnings:
+if not errors and not warnings and not infos:
     print("OK: 结构/索引/预算/敏感模式/忽略规则检查通过")
-print(f"总结：errors={len(errors)} warnings={len(warnings)}（只读机械检查，不替代 /memory-audit 语义审查）")
+print(f"总结：errors={len(errors)} warnings={len(warnings)} infos={len(infos)}（只读机械检查，不替代 /memory-audit 语义审查）")
 sys.exit(1 if errors else 0)
 ```
 

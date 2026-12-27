@@ -13,11 +13,7 @@
 | 当前离线环境工具链/命令名 | `AGENTS.md` / `ENVIRONMENT_CHECKLIST.md` | 工作流文档按需说明，不重复维护完整规则 |
 | 操作流程与命令示例 | `doc/ai-development-workflow.md` | 不复制完整规则，引用上述权威文件 |
 
-> 规则修改以权威落点为准，其他文件只做摘要/链接，避免多处重复沉淀与漂移。
->
-> 适配提示：标有项目占位注释（HTML 注释）的内容需在项目适配时由 agent 分析仓库后补全（见 `AGENTS.md` 与 `doc/ai-development-workflow.md`）。
->
-> 本项目在 `opencode.json`（或 `opencode.jsonc` / `.opencode/opencode.json(c)`，后者优先级更高）中设置了 `"compaction": {"auto": false}` 禁用 OpenCode 自动压缩，并由 `permissions` 拒绝 `git push`。上下文接近上限时应固化记忆后新开会话；手动 compaction 仅作应急，不推荐作为常态。
+> 适配提示：标有项目占位注释（HTML 注释）的内容需在项目适配时由 agent 分析仓库后补全（见 `AGENTS.md` 与 `doc/ai-development-workflow.md`）。本项目在 `opencode.json`（或 `opencode.jsonc` / `.opencode/opencode.json(c)`，后者优先级更高）中设置了 `"compaction": {"auto": false}` 禁用 OpenCode 自动压缩，并由 `permissions` 拒绝 `git push`。上下文接近上限时应固化记忆后新开会话；手动 compaction 仅作应急，不推荐作为常态。
 
 ## 写入权限等级（L0–L3）
 
@@ -177,6 +173,8 @@
 **证据优先序**（冲突裁决时，高优先序覆盖低优先序；跨级冲突仍需说明/必要时询问用户）：现行代码/测试/权威规格 > `[observed]`（可复核的工具/代码/日志/测试观察） > `[stated]`（用户明确陈述，若与观察矛盾需说明） > `[inferred]`（推断） > `[suggested]`/pending 草稿。不要把优先级当作“新旧”顺序。
 
 **大小预算**（**软预警，不是硬失败**；超出时优先摘要化/拆分/归档，不删除项目不变量与仓库地图，必要时记录 `INFO`/已知例外；以下行数统一按**非空行**计，忽略空行，可用 `rg -c '\S' <文件>` 统计。可选只读机械检查片段见 `doc/memory-audit-snippets.md`）：
+
+- **已知预算例外登记**：已接受且暂不处理的超限，请在 `state/verify.md`「已知预算例外（INFO）」小节登记文件、当前非空行/上限、原因与复核条件（大范围结构性决定也可同步记入 decision/devlog）；`/memory-audit` 与审计片段先查该节，已登记输出 `INFO`（带原因），未登记超限输出 `WARN`。
 
 | 文件 | 建议上限 |
 |---|---|

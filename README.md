@@ -9,7 +9,7 @@
 ```text
 vibecoding-startup/
 ├── README.md                          本文件：使用说明与复制清单
-├── CHANGELOG.md                       模板仓库发布记录（当前 1.0.3）
+├── CHANGELOG.md                       模板仓库发布记录（当前 1.0.4）
 ├── AGENTS.md                          本仓库自举 agent 指南（模板维护者使用；非 template 产物）
 ├── opencode.json                      本仓库自举 OpenCode 配置
 ├── .markdownlint-cli2.jsonc           本仓库自举 Markdown lint 配置
@@ -69,9 +69,9 @@ vibecoding-startup/
 
 ## 版本与升级
 
-- 当前模板发布版本：**1.0.3**；记忆系统格式版本（`memory_schema`）：**1.0.0**。
+- 当前模板发布版本：**1.0.4**；记忆系统格式版本（`memory_schema`）：**1.0.0**。
 - 发布记录见 [`CHANGELOG.md`](CHANGELOG.md)；版本标记位于 `template/.memory/VERSION` 与根 `.memory/VERSION`。
-- 升级/迁移（含 `0.x` 原型 → `1.0.0`、`1.0.0 → 1.0.1/1.0.2/1.0.3` 补丁）见 [`docs/upgrading-memory-system.md`](docs/upgrading-memory-system.md)；目标项目升级前先核对 `.memory/VERSION`，手动合并，不自动重写历史记忆。
+- 升级/迁移（含 `0.x` 原型 → `1.0.0`、`1.0.0 → 1.0.1/1.0.2/1.0.3/1.0.4` 补丁）见 [`docs/upgrading-memory-system.md`](docs/upgrading-memory-system.md)；目标项目升级前先核对 `.memory/VERSION`，手动合并，不自动重写历史记忆。
 
 ## 目标项目的适配步骤（手动复制）
 

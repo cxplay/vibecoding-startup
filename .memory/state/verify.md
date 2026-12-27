@@ -30,6 +30,12 @@ rg --hidden --no-ignore -n "memory-system-philosophy|memory-system-design-philos
 - [ ] `.memory/` 必须随代码提交，不加入 `.gitignore`。
 - [ ] 改动涉及模板不变量、记忆规则或产物边界时，同步更新 `AGENTS.md` 对应章节、模板内规则与权威文档/验证命令；本文件不重复维护不变量全文。
 
+## 已知预算例外（INFO）
+
+<!-- 可选：已确认接受的软预算例外在此登记，供 /memory-audit 识别；未登记的超限将提示 WARN。格式示例：
+- `AGENTS.md`：227/200 非空行；原因：保留完整项目不变量与仓库地图；复核条件：模板规则/项目规模变化时复核；记录人/日期：<user> / YYYY-MM-DD
+-->
+
 ## 备注
 
 - 本清单是给 agent 的阅读提示，实际验证命令输出、仓库文件与 `AGENTS.md` 才是最终判据。
