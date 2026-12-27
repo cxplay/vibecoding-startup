@@ -27,8 +27,9 @@ vibecoding-startup/
     │       ├── memory-audit.md       /memory-audit：审计记忆库
     │       └── commit.md             /commit：原子拆分提交（先探测仓库约定）
     └── .memory/
-        ├── README.md                 写入权限等级（默认 L2）、任务模型、日期分片、为何禁用自动压缩
+        ├── README.md                 写入权限等级（默认 L2）、写入决策门、读取预算、信任层级、任务模型、日期分片
         ├── index.md                  导航：当前状态入口 + 决策表 + 活动交接表
+        ├── rules.md                  经验规则与死路（顶部索引冷启动读取，失效保留不删除）
         ├── decisions/
         │   ├── TEMPLATE.md           决策模板
         │   └── YYYY/MM/YYYYMMDD-<slug>.md
@@ -62,7 +63,7 @@ vibecoding-startup/
 
    前者禁用 OpenCode 自动压缩，后者在工具层拒绝 `git push`。注意 `.opencode/opencode.json(c)` 优先级高于根目录配置；若存在多个配置文件，请把字段合并到实际生效的那个。
 2. **复制 `.opencode/commands/`**：6 个命令模板。若目标项目已有同名命令（例如已有 `/recap`），说明其已有自己的模式，请按需保留或手工合并，不要盲目覆盖。
-3. **复制 `.memory/`** 到项目根目录。`.memory/` **必须随代码提交**，不要加入 `.gitignore`；包含 `decisions/TEMPLATE.md`、`devlog/TEMPLATE.md`、`handoffs/{README,TEMPLATE}.md`、`incidents/{README,TEMPLATE}.md`。日期类文件使用 `YYYY/MM/YYYYMMDD-<slug>.md` 分片。
+3. **复制 `.memory/`** 到项目根目录。`.memory/` **必须随代码提交**，不要加入 `.gitignore`；包含 `rules.md`、`decisions/TEMPLATE.md`、`devlog/TEMPLATE.md`、`handoffs/{README,TEMPLATE}.md`、`incidents/{README,TEMPLATE}.md`。日期类文件使用 `YYYY/MM/YYYYMMDD-<slug>.md` 分片。
 4. **复制 `.markdownlint-cli2.jsonc`**：若目标项目已有配置，合并 globs（确保包含 `.memory/**/*.md` 与 `.opencode/commands/*.md`）与规则，并按项目裁剪 `ignores`（模板预置 `node_modules/**`、`dist/**`、`build/**`、`.venv/**`、`coverage/**`）。
 5. **复制 `doc/ai-development-workflow.md` 与 `ENVIRONMENT_CHECKLIST.md`**：通用指南与检查清单，其中的项目特定部分以 `TODO(project)` 占位注释标注。
 6. **复制 `AGENTS.md`**：
@@ -83,7 +84,7 @@ vibecoding-startup/
 - **记忆写入权限等级（默认 L2）**：在适配/初始化时由**用户亲自选择**并写入 `AGENTS.md`「记忆写入权限」（可选 `L0`–`L3`，不改则默认 `L2`）；不要在设置时默认替用户提高 AI 主动权。
   - `L0 严格手动`：仅用户显式 `/remember`、`/checkpoint`、`/recap` 才写，AI 只提醒/建议。
   - `L1 确认后写入`：AI 可在触发点提议「目标文件 + 拟写摘要」，用户自然语言确认后写入（无需 slash 命令），未确认不写。
-  - `L2 低风险自动（默认）`：AI 可在触发点自动写入 `state/current.md`、`state/open-issues.md`、有已验证结论的 `devlog/`、`handoffs/`（等效 `/recap`）；`decisions/`、`incidents/` 仍需用户确认或显式命令。
+  - `L2 低风险自动（默认）`：AI 可在触发点自动写入 `state/current.md`、`state/open-issues.md`、有已验证结论的 `devlog/`、`handoffs/`（等效 `/recap`）；`decisions/`、`incidents/`、`rules.md`（新增/修改）仍需用户确认或显式命令。
   - `L3 全面主动`：AI 可在触发点自动按路由写入全部记忆类型。
   - **优先级**：用户当前会话中的明确指令/禁止 > 本项目等级 > AI 默认行为；用户显式命令在任何等级下始终有效。所有等级硬边界：不自动 commit/push、不删除/改写历史、不写密钥/凭据/大段日志、只写长期有价值的结论（不写推测、过程性防御分析、流水账或无关细节）、无实质新增不写、自动写入后简短汇报。
 - **禁用自动压缩 + 工具层边界**：`opencode.json` 设置 `"compaction": {"auto": false}`，并由 `permissions` 拒绝 `git push`；上下文接近上限时固化记忆（用户显式 `/recap`，或在 L2/L3 下由 agent 按权限等级触发）后新开会话，手动 compaction 仅作应急。来不及 `/recap` 时触发 `/checkpoint` 或从 `git status`/`git diff` + `current.md` 重建现场。
@@ -91,9 +92,13 @@ vibecoding-startup/
 - **日期类记忆统一分片**：`decisions/`、`devlog/`、`handoffs/`、`incidents/` 使用 `YYYY/MM/YYYYMMDD-<slug>.md`（本地日期，slug 小写英文 kebab-case）；不覆写已有历史文件，冲突加 `-2`/`-3` 后缀。`TEMPLATE.md`/`README.md` 留在分类根目录。
 - **devlog 元数据**：单主题单文件，frontmatter 含 `date`、`title`（一句话摘要）、可选 `task`、`refs`；目录列表和 `rg '^title:' .memory/devlog` 可浏览摘要；不逐条登记到 `index.md`。
 - **incidents 边界**：`debug` 是排查活动，不自动等于 incident；只有满足线上/用户可感知故障、数据/安全/兼容性事故、跨会话无根因需证据链或需要正式复盘时才建案，且按写入权限等级处理（L1 需确认、L2 需用户确认或显式命令、L3 满足标准时可自动创建并汇报）。
+- **写入决策门与来源标签**：写任何持久记忆前先回答：①未来 agent 会因此改变什么行为？②适用范围与例外是什么？③证据/来源是什么？④已有权威记录在哪里（先查重，优先更新或 `supersede`，同一结论只保留一个权威落点）？证据标注 `[stated]`/`[observed]`/`[inferred]`/`[suggested]`；`[inferred]` 经验需 3+ 独立信号跨 2+ 会话或用户确认才晋升为长期规则/决策；失败教训写成可复核事实数据而非无条件命令；冲突不按新旧决定，先比较范围/证据/例外并询问；不写 Git/代码可直接推导的事实。
+- **渐进式读取、信任层级与预算**：冷启动只读 `state/current.md`、`state/verify.md`、`state/open-issues.md`、`index.md` 与 `rules.md` 顶部索引表；需要背景时按 `index.md`、`cues` 或 `rg` 定位，每次最多加载 1–3 条相关详情并注明来源，不默认加载整个 `.memory/`；修改文件前按路径检索引用该文件的规则/决策/事故。信任层级：`AGENTS.md` 不变量为操作权威；`decisions/`、`rules.md` 在范围/证据仍匹配时范围内可信；`devlog/`、`incidents/` 是证据记录；`state/current.md`、`handoffs/`、`open-issues.md` 为低信任工作快照需现场核对；`index.md` 仅导航。预算：`AGENTS.md` ≤200 行、`state/current.md` ≤40 行、`state/verify.md` ≤80 行、`index.md` ≤200 行、`rules.md` 顶部索引 ≤50 行、单份 handoff ≤150 行（超出重组/拆分）。
+- **经验规则与死路（`rules.md`）**：精选防坑表；顶部索引表冷启动只读（ID/触发症状/摘要/范围/高风险），详情条目 `R-YYYYMMDD-<slug>` 含状态（active/invalidated/superseded）、范围、触发症状、规则事实、证据标签、最后验证、关键词、失效说明；失效/取代保留历史不删除；`[inferred]` 需复发门槛；L2 下新增/修改需用户确认或显式命令。
 - **记忆写入路由**：
-  - 技术决策/取舍 → `.memory/decisions/YYYY/MM/YYYYMMDD-<slug>.md`（按模板）+ 更新 `.memory/index.md` 决策表
-  - 已验证进度/修复/踩坑/验证证据 → `.memory/devlog/YYYY/MM/YYYYMMDD-<slug>.md`（按模板）
+  - 技术决策/取舍 → `.memory/decisions/YYYY/MM/YYYYMMDD-<slug>.md`（按模板，含 scope/last_verified/cues/来源标签）+ 更新 `.memory/index.md` 决策表
+  - 可复用规则/踩坑/死路 → `.memory/rules.md`（顶部索引 + 详情，先过写入决策门/复发门槛）
+  - 已验证进度/修复/踩坑/验证证据 → `.memory/devlog/YYYY/MM/YYYYMMDD-<slug>.md`（按模板，含 date/title/task/cues/refs）
   - 事故/故障案件 → `.memory/incidents/YYYY/MM/YYYYMMDD-<slug>.md`（仅达到标准时）
   - 未决问题/文档漂移 → `.memory/state/open-issues.md`
   - 当前焦点变化 → `.memory/state/current.md`「当前焦点」

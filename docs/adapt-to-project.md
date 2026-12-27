@@ -17,7 +17,7 @@
 步骤：
 
 1. 先询问用户选择本项目的**记忆写入权限等级**（`L0` 严格手动 / `L1` 确认后写入 / `L2` 低风险自动（默认）/ `L3` 全面主动，含义见 `.memory/README.md`「写入权限等级」），提醒用户可以按自己的习惯调整；把用户的选择写入 `AGENTS.md`「记忆写入权限」的当前等级行。若用户未明确选择，保留默认 `L2` 并明确告知用户如何修改。不得替用户提高等级。
-2. 阅读 `AGENTS.md`、`.memory/README.md`、`.memory/state/*`、`.memory/index.md`、`.memory/handoffs/README.md`、`.memory/incidents/README.md`、`doc/ai-development-workflow.md`、`ENVIRONMENT_CHECKLIST.md`，了解占位符分布（搜索 `TODO(project)` 项目占位注释；命令行中写 `rg -n 'TODO\(project\)'`）。
+2. 阅读 `AGENTS.md`、`.memory/README.md`、`.memory/state/*`、`.memory/rules.md`、`.memory/index.md`、`.memory/handoffs/README.md`、`.memory/incidents/README.md`、`doc/ai-development-workflow.md`、`ENVIRONMENT_CHECKLIST.md`，了解占位符分布（搜索 `TODO(project)` 项目占位注释；命令行中写 `rg -n 'TODO\(project\)'`）。
 3. 只读分析仓库，收集以下事实：项目定位与目标、目录结构、核心组件与数据流/架构、技术栈与运行时版本、构建/测试/lint/发布命令、关键不变量/安全边界/兼容性约束、权威文档与代码/测试的优先级、常见改动入口与需要同步修改的文件。
 4. 填写 `AGENTS.md` 的项目特定章节：项目速览、不可破坏的不变量、环境与常用命令、仓库地图、文档导航与权威顺序、常见任务入口、测试与编码约定（不要改步骤 1 中用户选择的写入权限等级）。
 5. 填写 `.memory/state/current.md` 的「项目现状」；填写 `.memory/state/verify.md`「项目不变量速查」中的修改前检查命令（不变量全文只保留在 `AGENTS.md`，这里用链接指向）；填写 `.memory/index.md` 的「相关仓库文档」；把适配期发现的未知项记录到 `.memory/state/open-issues.md`。
