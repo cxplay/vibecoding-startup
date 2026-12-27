@@ -2,6 +2,22 @@
 
 本文件记录 `vibecoding-startup` 模板仓库的发布版本与兼容性说明。记忆系统格式使用独立的 `memory_schema` 版本，与模板发布版本 `template_release` 分别演进；具体升级步骤见 [`docs/upgrading-memory-system.md`](docs/upgrading-memory-system.md)。
 
+## [1.0.1] - 2026-12-28
+
+补丁版本：`memory_schema` 保持 `1.0.0`，仅更新 `template_release` 与模板文档/指南。
+
+### 修复与文档完善
+
+- 根据 `chunk-deliver` 真实 `0.1.0-prototype → 1.0.0` 升级反馈完善 `docs/upgrading-memory-system.md`：明确执行者默认不自动 commit/push；补充 devlog `title`/MD025、原文片段校验、handoff 状态与原始 `head`、旧路径引用政策、旧决策多日期处理与文档链接扫描、归档断链例外与复制保护、ENV/工作流合并注意。
+- 大小预算与审计统一按**非空行**统计（`rg -c '\S'`），避免大项目因空行误报。
+- `template/doc/ai-development-workflow.md`（及根自举副本）新增大型项目可选的「精简版 AGENTS 记忆章节」片段，指向 `.memory/README.md` 获取完整规则。
+- 归档说明补充：归档原文相对链接可能断链属预期，不改写原文，链接检查排除 `archive/`；归档副本不得被后续模板复制覆盖。
+- 根自举 `docs/upgrading-memory-system.md`、README 与 `.memory` 记录同步更新。
+
+### 兼容性（1.0.0 → 1.0.1）
+
+- 与 `1.0.0` 的 `memory_schema` 兼容；目标项目按 `template_release: 1.0.0 → 1.0.1` 合并文档/指南即可，无需迁移记忆结构。
+
 ## [1.0.0] - 2026-12-28
 
 首个正式版本。模板仓库自身已在根目录自举接入同一套记忆系统；`template/` 为自包含的目标项目产物，设计哲学只保存在模板仓库 `docs/`，不随模板分发。
