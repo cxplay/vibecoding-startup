@@ -12,11 +12,11 @@
   - `L1 确认后写入`：AI 可在触发点提议（目标文件 + 拟写摘要），用户以自然语言确认后按路由写入（无需 slash 命令）；未确认不写。
   - `L2 低风险自动（默认）`：AI 可在触发点自动写入 `state/current.md`、`state/open-issues.md`、`state/pending.md`（待确认草稿）、有已验证结论的 `devlog/`、`handoffs/`（等效 `/recap`）；`decisions/`、`incidents/`、`rules.md` 的正式条目仍需用户确认或显式命令（未确认候选写入 `state/pending.md`）。
   - `L3 全面主动`：AI 可在触发点自动按路由写入全部记忆类型（含 `decisions/`、`incidents/`、`rules.md`、`state/pending.md`）。
-- **所有等级的硬边界**：不自动 `git commit`/`git push`（提交仍需用户 `/commit`）；不删除/改写历史记忆；归档/移动/清理待确认草稿等操作须经用户明确确认；不新建未达到标准的事故；不写密钥、token、私钥、真实凭据、带查询参数的敏感 URL、大段日志或完整代码；**不洗白来源标签**（`[inferred]`/`[suggested]` 不得写成 `[observed]`/`[stated]`）；只写长期有价值的结论、决策、验证证据、可复用踩坑或事故案件，不写推测、过程性防御分析、流水账或无关细节；不确定标「待验证」或先询问；无实质新增不写；每次自动写入后用一两句话汇报写入文件与结论。
+- **所有等级的硬边界**：不自动 `git commit`/`git push`（提交仍需用户 `/commit`）；不删除/改写历史记忆（合规/安全需要的受控脱敏或擦除须经明确审核并记录原因）；归档/移动/清理待确认草稿等操作须经用户明确确认；不新建未达到标准的事故；不写密钥、token、私钥、真实凭据、带查询参数的敏感 URL、大段日志或完整代码；**不洗白来源标签**（`[inferred]`/`[suggested]` 不得写成 `[observed]`/`[stated]`）；只写长期有价值的结论、决策、验证证据、可复用踩坑或事故案件，不写推测、过程性防御分析、流水账或无关细节；不确定标「待验证」或先询问；无实质新增不写；每次自动写入后用一两句话汇报写入文件与结论。
 
 ## Agent 记忆（`.memory/`）
 
-本项目使用仓库内 agent 记忆，哲学依据见 `doc/memory-system-philosophy.md`，写入权限按上方所选等级执行（默认 L2），并在 `opencode.json`（或 `opencode.jsonc` / `.opencode/opencode.json(c)`，后者优先级更高）中设置 `"compaction": {"auto": false}` 禁用 OpenCode 自动压缩、由 `permissions` 拒绝 `git push`（已有配置时只合并这些字段，不覆盖其他设置）。约定：
+本项目使用仓库内 agent 记忆，写入权限按上方所选等级执行（默认 L2），并在 `opencode.json`（或 `opencode.jsonc` / `.opencode/opencode.json(c)`，后者优先级更高）中设置 `"compaction": {"auto": false}` 禁用 OpenCode 自动压缩、由 `permissions` 拒绝 `git push`（已有配置时只合并这些字段，不覆盖其他设置）。约定：
 
 - **写入授权**：用户显式 `/remember`、`/checkpoint`、`/recap` 始终允许写入；L2 下 AI 只能自动写入 `state/current.md`、`state/open-issues.md`、`state/pending.md`（草稿）、已验证结论的 `devlog/` 与 `handoffs/`，`decisions/`、`incidents/`、`rules.md` 正式条目需用户确认或显式命令；L3 下可按路由自动写入全部类型。子代理不直接写 `.memory/`，由主代理在授权范围内汇总写入。
 - **指令加载**：OpenCode 会自动发现并加载根目录 `AGENTS.md`；不要在 `opencode.json` 的 `instructions` 中重复列出它，也不要复制到 agent 的 `system`（非空 `system` 会替换基础提示词）。

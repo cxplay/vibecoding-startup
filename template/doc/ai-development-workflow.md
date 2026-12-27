@@ -2,7 +2,7 @@
 
 本文面向在项目仓库里使用 AI 编码代理（当前配置为 OpenCode V2）的人类开发者，说明怎样把「AI 协作开发」和「手动记忆管理」配合起来，让长任务可以跨会话稳定继续，同时不触碰项目的关键约束。
 
-> 约定：本文是**人类操作指南**；设计哲学见 [`memory-system-philosophy.md`](memory-system-philosophy.md)；agent 必须遵守的硬性约束在仓库根目录 [`AGENTS.md`](../AGENTS.md)；项目权威顺序见本文「文档与事实来源」。
+> 约定：本文是**人类操作指南**；agent 必须遵守的硬性约束在仓库根目录 [`AGENTS.md`](../AGENTS.md)；项目权威顺序见本文「文档与事实来源」。
 
 ## 1. 设计思路
 
@@ -47,7 +47,6 @@ opencode.json（或 opencode.jsonc / .opencode/opencode.json(c)） 项目级 Ope
 .opencode/commands/*.md            项目命令（/recap、/resume、/remember、/checkpoint、/memory-audit、/commit）
 .memory/                           agent 记忆（随仓库提交）
 AGENTS.md                          agent 的项目指南与项目不变量
-doc/memory-system-philosophy.md    项目制度性记忆的设计哲学与治理原则
 doc/ai-development-workflow.md     本文件
 ENVIRONMENT_CHECKLIST.md           环境只读检查清单
 ```
@@ -409,7 +408,6 @@ AI 负责执行与整理，人类负责目标、取舍、验收、**选择记忆
 - `.opencode/commands/*.md`：5 个手动记忆命令 + `/commit` 提交命令，项目级自动发现、热加载。
 - `.memory/`：记忆全部内容（必须随代码提交，不能 `.gitignore`），含 `rules.md`、`state/pending.md`、`decisions/TEMPLATE.md`、`devlog/TEMPLATE.md`、`handoffs/{README,TEMPLATE}.md`、`incidents/{README,TEMPLATE}.md`、`archive/{README,INDEX}.md`。
 - `AGENTS.md`：agent 约定、记忆写入权限等级（默认 L2）、隐藏目录提醒与项目不变量（唯一维护点）。
-- `doc/memory-system-philosophy.md`：项目制度性记忆的设计哲学与治理原则。
 - `doc/ai-development-workflow.md`：本指南。
 - `ENVIRONMENT_CHECKLIST.md`：环境只读检查清单。
 
@@ -490,7 +488,6 @@ Get-Content -Raw -Encoding UTF8 .memory\index.md
 ## 11. 相关文件
 
 - [`AGENTS.md`](../AGENTS.md)：agent 项目指南、命令入口与项目不变量
-- [`doc/memory-system-philosophy.md`](memory-system-philosophy.md)：项目制度性记忆的设计哲学与治理原则
 - [`.memory/README.md`](../.memory/README.md)：记忆目录约定、写入权限等级（默认 L2）、写入决策门、读取预算、信任层级、任务模型、禁用自动压缩的原因
 - [`.memory/rules.md`](../.memory/rules.md)：经验规则与死路（顶部索引冷启动读取）
 - [`.memory/index.md`](../.memory/index.md)：当前状态入口与决策 / 活动交接导航

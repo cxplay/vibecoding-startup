@@ -1,7 +1,9 @@
 # `.memory` — Agent 记忆（手动优先，可配置写入权限）
 
-本目录记录项目开发过程中的**决策、坑、状态与事故记录**，供人阅读，也供 OpenCode 等 agent 在会话开始时读取。设计目标是**可审查、可版本管理、由用户选择写入权限边界**的记忆管理，替代不可控的会话自动压缩。哲学依据见 [`doc/memory-system-philosophy.md`](../doc/memory-system-philosophy.md)，操作指南见 [`doc/ai-development-workflow.md`](../doc/ai-development-workflow.md)。
+本目录记录项目开发过程中的**决策、坑、状态与事故记录**，供人阅读，也供 OpenCode 等 agent 在会话开始时读取。设计目标是**可审查、可版本管理、由用户选择写入权限边界**的记忆管理，替代不可控的会话自动压缩。操作指南见 [`doc/ai-development-workflow.md`](../doc/ai-development-workflow.md)。
 
+> **设计要点（本记忆系统自包含，无需额外阅读）**：默认不写，写入前过写入决策门并标注来源标签且不得洗白；同一结论只保留一个权威落点；历史不静默删除，失效/取代用状态记录并保留追溯；冷热分层按有效性与引用关系而非日期；冲突按证据优先序（现行代码/测试/权威规格 > `[observed]` > `[stated]` > `[inferred]` > `[suggested]`/pending）裁决并必要时询问；合规/安全需要的受控脱敏或擦除须审核并记录。完整设计哲学可参考上游记忆系统设计仓库（仅供维护者了解背景，不构成运行依赖）。
+>
 > 适配提示：标有项目占位注释（HTML 注释）的内容需在项目适配时由 agent 分析仓库后补全（见 `AGENTS.md` 与 `doc/ai-development-workflow.md`）。
 >
 > 本项目在 `opencode.json`（或 `opencode.jsonc` / `.opencode/opencode.json(c)`，后者优先级更高）中设置了 `"compaction": {"auto": false}` 禁用 OpenCode 自动压缩，并由 `permissions` 拒绝 `git push`。上下文接近上限时应固化记忆后新开会话；手动 compaction 仅作应急，不推荐作为常态。
@@ -21,7 +23,7 @@
 
 **所有等级的硬边界**：
 
-- 不自动 `git commit`/`git push`（提交仍需用户 `/commit`）；不删除或改写历史记忆；不新建未达到标准的事故；归档/移动文件须经用户确认。
+- 不自动 `git commit`/`git push`（提交仍需用户 `/commit`）；不删除或改写历史记忆（合规/安全需要的受控脱敏或擦除须经明确审核并记录原因）；不新建未达到标准的事故；归档/移动文件须经用户确认。
 - 不写密钥、token、私钥、真实凭据、带查询参数的敏感 URL、大段日志或完整代码。
 - 只记录有长期价值的结论、决策、验证证据、可复用规则/踩坑或事故案件；**默认不写**推测、过程性防御分析、每步流水账、无关细节；不确定标「待验证」或先询问；无实质新增不写。
 - **来源标签不得洗白**：由 `[inferred]`/`[suggested]` 推导的新记录不得写成 `[observed]`/`[stated]`；待确认草稿不得直接提升为权威。

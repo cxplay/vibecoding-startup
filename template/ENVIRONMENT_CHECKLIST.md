@@ -22,7 +22,7 @@
 
 ### 仓库文件与 OpenCode 项目配置
 
-- [ ] **C01 仓库根目录**：当前目录是仓库根（存在 `AGENTS.md`、`opencode.json` 或 `opencode.jsonc` 或 `.opencode/opencode.json(c)`、`.memory/`、`.opencode/commands/`、`doc/ai-development-workflow.md`、`doc/memory-system-philosophy.md`）。
+- [ ] **C01 仓库根目录**：当前目录是仓库根（存在 `AGENTS.md`、`opencode.json` 或 `opencode.jsonc` 或 `.opencode/opencode.json(c)`、`.memory/`、`.opencode/commands/`、`doc/ai-development-workflow.md`）。
 - [ ] **C02 项目 OpenCode 配置**：按 OpenCode 合并优先级检查生效的项目配置（`.opencode/opencode.json(c)` 覆盖根目录 `opencode.json(c)`）：可解析，`compaction.auto === false`；`instructions` 未重复列出 `AGENTS.md`，agent `system` 未复制其内容（OpenCode 自动加载根目录 `AGENTS.md`）。`permissions` 若包含拒绝 `git push *` 的规则记 `PASS`，缺失记 `INFO` 并提示。
 - [ ] **C03 自定义命令**：`.opencode/commands/` 下存在 `recap.md`、`resume.md`、`remember.md`、`checkpoint.md`、`memory-audit.md`、`commit.md`；每个文件含合法 YAML frontmatter（含 `description`、`subagent: false`）并含 `$ARGUMENTS` 占位符（`memory-audit.md` 的 `$ARGUMENTS` 用于可选继任演练参数）。
 - [ ] **C04 手动记忆结构**：`.memory/README.md`、`.memory/index.md`、`.memory/rules.md`、`.memory/state/{current,verify,open-issues,pending}.md`、`.memory/decisions/TEMPLATE.md`、`.memory/devlog/TEMPLATE.md`、`.memory/handoffs/{README,TEMPLATE}.md`、`.memory/incidents/{README,TEMPLATE}.md`、`.memory/archive/{README,INDEX}.md`，以及 `decisions/`、`devlog/`、`handoffs/`、`incidents/`、`archive/` 目录均存在；日期类文件采用 `YYYY/MM/YYYYMMDD-<slug>.md` 分片。
