@@ -2,16 +2,23 @@
 
 面向 OpenCode（V2）的通用 agent 工作流启动模板：把**仓库内可配置写入权限等级（默认 L2）的 agent 记忆**（`.memory/`）、项目命令（`.opencode/commands/`）、提交规范与环境检查清单做成可复制到任意项目的模板。核心目标是**由用户控制权限边界、可审查、可版本管理**的上下文管理，替代不可控的会话自动压缩。
 
-> 这是**模板仓库**：`template/` 下的内容按目标项目根目录布局组织，供手动复制/合并；本仓库自身不是目标项目。模板不绑定语言、框架或项目架构，项目特定内容以 `TODO(project)` 项目占位注释标注，由目标项目的 agent 或人分析仓库后补全。
+> 这是**模板仓库**：`template/` 下的内容按目标项目根目录布局组织，供手动复制/合并；同时本仓库自身也作为自包含的“目标项目”接入同一套记忆系统（根目录 dogfooding 配置见下），用于真实维护与验证模板。模板不绑定语言、框架或项目架构，项目特定内容以 `TODO(project)` 项目占位注释标注，由目标项目的 agent 或人分析仓库后补全。
 
 ## 包含什么
 
 ```text
 vibecoding-startup/
 ├── README.md                          本文件：使用说明与复制清单
-├── docs/
+├── AGENTS.md                          本仓库自举 agent 指南（模板维护者使用；非 template 产物）
+├── opencode.json                      本仓库自举 OpenCode 配置
+├── .markdownlint-cli2.jsonc           本仓库自举 Markdown lint 配置
+├── ENVIRONMENT_CHECKLIST.md           本仓库自举只读环境检查清单
+├── docs/                              本仓库维护者文档（根目录不建 doc/，避免与 template/doc/ 混淆）
 │   ├── adapt-to-project.md            目标项目适配提示词（交给 agent 填写占位）
+│   ├── ai-development-workflow.md     本仓库自举操作指南
 │   └── memory-system-design-philosophy.md 模板设计哲学源文档（仅模板仓库维护者参考，不随 template 分发）
+├── .opencode/commands/                本仓库自举的 6 个命令（与 template 对应文件同步）
+├── .memory/                           本仓库自身记忆（维护者记忆；与 template/.memory 骨架隔离）
 └── template/                          复制到目标项目根目录的内容
     ├── opencode.json                  OpenCode 项目配置（禁用自动 compaction、拒绝 git push）
     ├── AGENTS.md                      agent 指南模板（含记忆写入权限等级，默认 L2；通用工作流 + 项目占位章节）
