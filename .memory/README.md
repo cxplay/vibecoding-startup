@@ -3,6 +3,17 @@
 本目录记录项目开发过程中的**决策、坑、状态与事故记录**，供人阅读，也供 OpenCode 等 agent 在会话开始时读取。设计目标是**可审查、可版本管理、由用户选择写入权限边界**的记忆管理，替代不可控的会话自动压缩。操作指南见 [`docs/ai-development-workflow.md`](../docs/ai-development-workflow.md)。
 
 > **设计要点（本记忆系统自包含，无需额外阅读）**：默认不写，写入前过写入决策门并标注来源标签且不得洗白；同一结论只保留一个权威落点；历史不静默删除，失效/取代用状态记录并保留追溯；冷热分层按有效性与引用关系而非日期；冲突按证据优先序（现行代码/测试/权威规格 > `[observed]` > `[stated]` > `[inferred]` > `[suggested]`/pending）裁决并必要时询问；合规/安全需要的受控脱敏或擦除须审核并记录。完整设计哲学可参考上游记忆系统设计仓库（仅供维护者了解背景，不构成运行依赖）。
+
+## 规则权威落点
+
+| 规则主题 | 权威落点 | 其他位置 |
+|---|---|---|
+| 写入权限 L0–L3、写入决策门、来源标签、预算、归档约定 | 本文件（`.memory/README.md`） | `AGENTS.md` 保留当前等级与摘要并指向本文件；工作流文档只做摘要引用 |
+| 提交规范、原子拆分、提交信息格式 | `AGENTS.md`「提交规范（`/commit`）」 | `.opencode/commands/commit.md` 只保留触发句；工作流文档示例引用 |
+| 当前离线环境工具链/命令名 | `AGENTS.md` / `ENVIRONMENT_CHECKLIST.md` | 工作流文档按需说明，不重复维护完整规则 |
+| 操作流程与命令示例 | `docs/ai-development-workflow.md` | 不复制完整规则，引用上述权威文件 |
+
+> 规则修改以权威落点为准，其他文件只做摘要/链接，避免多处重复沉淀与漂移。
 >
 > 本项目在 `opencode.json`（或 `opencode.jsonc` / `.opencode/opencode.json(c)`，后者优先级更高）中设置了 `"compaction": {"auto": false}` 禁用 OpenCode 自动压缩，并由 `permissions` 拒绝 `git push`。上下文接近上限时应固化记忆后新开会话；手动 compaction 仅作应急，不推荐作为常态。
 
@@ -76,7 +87,7 @@
 | `/remember [内容]` | 固化一条结论（决策/规则/进度/坑/未决问题/事故记录），或确认提升 `pending.md` 草稿 |
 | `/checkpoint [备注]` | 轻量快照，只覆写 `state/current.md` 的「当前焦点」；不写 devlog/交接 |
 | `/memory-audit` | 审计 `.memory/`：断链、索引漏项、过期/失效、重复、任务/生命周期、预算、泄密；支持可选的继任演练（Project Succession Drill） |
-| `/commit [范围或备注]` | 先探测仓库提交约定（新仓库默认中文约定），按主题拆分为原子提交，不 push（项目 `permissions` 也拒绝） |
+| `/commit [范围或备注]` | 按 `AGENTS.md` 已声明提交规范将当前相关改动拆分为原子提交（不 push；项目 `permissions` 也拒绝） |
 
 > **隐藏目录提醒**：`.memory/` 与 `.opencode/` 以点开头，shell 里 `rg pattern` 默认跳过它们。推荐检索命令：`rg --hidden --no-ignore -n "关键字" .memory`（`--no-ignore` 同时绕过 `.gitignore`/`.git/info/exclude` 等忽略规则）。PowerShell 列目录用 `Get-ChildItem -Force`。不要因为普通搜索没结果就认为记忆不存在。详见 [`docs/ai-development-workflow.md`](../docs/ai-development-workflow.md) 第 10.4 节。
 

@@ -184,7 +184,7 @@ ENVIRONMENT_CHECKLIST.md           环境只读检查清单
 | `/remember [内容]` | 快速固化一条结论到合适的记忆文件（含规则/事故/pending 草稿/任务收尾） | 做出决策、踩坑、发现未决问题/事故或确认待确认草稿时 |
 | `/checkpoint [备注]` | 轻量进度快照（只覆写 `state/current.md`「当前焦点」） | 长任务中途、大改或高风险操作前 |
 | `/memory-audit [succession]` | 审计记忆库的结构、一致性、过期、重复、任务/pending/归档/预算与泄密；可选继任演练（Project Succession Drill） | 每隔一段时间、记忆混乱或需要验收记忆可继承性时 |
-| `/commit [范围或备注]` | 先探测仓库提交约定，将当前相关改动拆分为原子提交（不 push） | 一次工作完成、准备提交时 |
+| `/commit [范围或备注]` | 按 `AGENTS.md` 提交规范将当前相关改动拆分为原子提交（不 push） | 一次工作完成、准备提交时 |
 
 ### `/recap [主题或 task]`
 
@@ -255,7 +255,7 @@ ENVIRONMENT_CHECKLIST.md           环境只读检查清单
 ```
 
 - 规范位置：详细提交规则固定在 `AGENTS.md`「提交规范（`/commit`）」，`.opencode/commands/commit.md` 只保留触发句；这样同一会话多次 `/commit` 不会反复把长提示词写入对话历史、挤占上下文。
-- **提交约定优先级**：先探测当前仓库的既有约定（最近提交历史、提交说明、项目文档），沿用最一致的风格；若仓库没有提交（新仓库）或无法判断，默认使用 **英文 Conventional Commits 类型前缀 + 简体中文主题/正文**（如 `feat(sync): 支持两层校验`、`docs: 新增环境检查清单`）。
+- **提交约定**：项目已有明确提交约定时按 `AGENTS.md`「提交规范（`/commit`）」直接执行；约定在适配阶段一次性确认并写入 `AGENTS.md`，运行期不探测历史提交风格。新项目或尚未约定时默认 **英文 Conventional Commits 类型前缀 + 简体中文主题/正文**（如 `feat(sync): 支持两层校验`、`docs: 新增环境检查清单`）。
 - 做什么：检查 `git status` / `git diff` / 最近提交，按逻辑主题拆分并逐个创建原子提交；默认只提交本次任务相关改动，不使用 `git add -A`，不暂存用户无关改动。
 - 提交前：检查缓存区不含密钥/token/私钥/凭据/构建产物/临时文件；如本次尚未验证，运行项目最小相关检查，失败则停止。
 - 不做：不 `git push`（项目 `opencode.json` 的 `permissions` 已拒绝），不 `--amend`，不 `reset`/`restore`/`checkout`/`rebase`，不使用 `--no-verify` 绕过 hooks；不伪造作者/水印。
@@ -322,7 +322,7 @@ agent 只读汇报状态 → 核对 git/事故 → 用户确认后执行下一�
 - 长任务改到一半、要跑久测试/大改前 → 用户 `/checkpoint`
 - 上下文快满、任务完成、要切主题 → 用户 `/recap`
 - 新会话开始 → `/resume <交接路径或 task>`（或 `@` 交接文档）
-- 一次工作完成准备提交 → `/commit`（先探测仓库约定，按主题拆分为原子提交，不 push）
+- 一次工作完成准备提交 → `/commit`（按 `AGENTS.md` 已声明规范，按主题拆分为原子提交，不 push）
 - 几周后记忆变乱/怀疑过期/合并分支后 → `/memory-audit`
 
 ## 6. 交接文档与任务模型
@@ -397,7 +397,7 @@ AI 负责执行与整理，人类负责目标、取舍、验收、**选择记忆
   - 是否验证通过（以项目约定的测试/lint/构建命令为准）；
   - `.memory/` 是否误写秘密、把猜测写成结论、写入无关紧要的细节或未标注的 `[inferred]`/`[suggested]`；
   - `rules.md`/`decisions/` 的范围、证据、最后验证时间是否仍匹配，失效条目是否保留历史；
-  - 提交时把代码、文档与本次记忆变更一起提交，并沿用仓库既有提交约定。
+  - 提交时把代码、文档与本次记忆变更一起提交，并遵循 `AGENTS.md` 中已声明的提交规范（运行期不重新探测历史）。
 - **应急**：如果上下文已经非常高而来不及 `/recap`，先触发 `/checkpoint` 保存当前焦点（L2/L3 下 agent 也可自动执行）；或新建会话让 agent 直接读当前 `git status`、`git diff`、`state/current.md` 和最近改动重建现场后再补记；也可用手动 compaction（`opencode api post /api/session/<session_id>/compact --data '{}'`）腾出空间，但压缩后仍应尽快固化到仓库。
 
 ## 9. 常见问题与维护
@@ -460,7 +460,7 @@ AI 负责执行与整理，人类负责目标、取舍、验收、**选择记忆
 
 - 上表中 `markdownlint-cli2`、`lychee` 为质量工具（缺失记 INFO），`yq`/`glow`/`delta`/`fzf`/`prettier` 为可选推荐；均可按需安装，不阻塞核心闭环。
 - 仓库应提交 `.markdownlint-cli2.jsonc`（markdownlint-cli2 自动发现 `.jsonc`/`.yaml`；不自动发现 `.markdownlint-cli2.json`，后者需 `--config` 才能加载）。配置包含 `**/*.md`、`.memory/**/*.md`、`.opencode/commands/*.md` 等 globs，`ignores` 预置 `node_modules/**`、`dist/**`、`build/**`、`.venv/**`、`coverage/**` 等待裁剪项。
-- `lychee` 尚无仓库配置文件，按需用 `lychee --offline --no-progress <文件>` 检查本地链接；若团队决定强制全仓库规则，可再补充配置与 CI 步骤。归档原文保留原样，移动到 `archive/` 后其中的相对链接可能失效：**不要为修链接改写归档原文**，全仓库链接检查可排除 `archive/` 并作为预期例外，检索使用 `archive/INDEX.md` 与 `rg`。
+- `lychee` 尚无仓库配置文件，按需用 `lychee --offline --no-progress <文件>` 检查本地链接；若团队决定强制全仓库规则，可再补充配置与 CI 步骤。归档原文保留原样，移动到 `archive/` 后其中的相对链接可能失效：**不要为修链接改写归档原文**，全仓库链接检查可排除 `archive/`（示例：`lychee --offline --no-progress --exclude-path '.memory/archive' .`）并作为预期例外，检索使用 `archive/INDEX.md` 与 `rg`。
 - 可选强制防泄密：在项目 pre-commit 或 CI 中运行 `gitleaks` 等扫描工具；模板不强制绑定具体工具，记忆保护以手动写入为边界。
 
 ### 10.4 隐藏目录与记忆检索

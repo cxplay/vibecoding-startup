@@ -9,7 +9,7 @@
 ```text
 vibecoding-startup/
 ├── README.md                          本文件：使用说明与复制清单
-├── CHANGELOG.md                       模板仓库发布记录（当前 1.0.1）
+├── CHANGELOG.md                       模板仓库发布记录（当前 1.0.2）
 ├── AGENTS.md                          本仓库自举 agent 指南（模板维护者使用；非 template 产物）
 ├── opencode.json                      本仓库自举 OpenCode 配置
 ├── .markdownlint-cli2.jsonc           本仓库自举 Markdown lint 配置
@@ -35,7 +35,7 @@ vibecoding-startup/
     │       ├── remember.md           /remember：随手固化结论或事故记录
     │       ├── checkpoint.md         /checkpoint：只覆写 current.md 当前焦点的轻量快照
     │       ├── memory-audit.md       /memory-audit：审计记忆库
-    │       └── commit.md             /commit：原子拆分提交（先探测仓库约定）
+    │       └── commit.md             /commit：按 AGENTS.md 提交规范原子拆分提交
     └── .memory/
         ├── README.md                 写入权限等级（默认 L2）、写入决策门、读取预算、信任层级、任务模型、日期分片
         ├── VERSION                   记忆格式版本（memory_schema）与模板来源版本（template_release）
@@ -67,9 +67,9 @@ vibecoding-startup/
 
 ## 版本与升级
 
-- 当前模板发布版本：**1.0.1**；记忆系统格式版本（`memory_schema`）：**1.0.0**。
+- 当前模板发布版本：**1.0.2**；记忆系统格式版本（`memory_schema`）：**1.0.0**。
 - 发布记录见 [`CHANGELOG.md`](CHANGELOG.md)；版本标记位于 `template/.memory/VERSION` 与根 `.memory/VERSION`。
-- 升级/迁移（含 `0.x` 原型 → `1.0.0`、`1.0.0 → 1.0.1` 补丁）见 [`docs/upgrading-memory-system.md`](docs/upgrading-memory-system.md)；目标项目升级前先核对 `.memory/VERSION`，手动合并，不自动重写历史记忆。
+- 升级/迁移（含 `0.x` 原型 → `1.0.0`、`1.0.0 → 1.0.1/1.0.2` 补丁）见 [`docs/upgrading-memory-system.md`](docs/upgrading-memory-system.md)；目标项目升级前先核对 `.memory/VERSION`，手动合并，不自动重写历史记忆。
 
 ## 目标项目的适配步骤（手动复制）
 
@@ -133,7 +133,7 @@ vibecoding-startup/
 - **不变量只维护一份**：项目不变量写在 `AGENTS.md`「不可破坏的不变量」；`.memory/state/verify.md` 只保留工作流检查清单、链接与最小检查命令。行为事实以现行代码/测试/权威规格为准，操作约束以 `AGENTS.md` 为准。
 - **6 个项目命令**（均 `subagent: false`，不使用 shell 块）：`/recap`、`/resume`、`/remember`、`/checkpoint`、`/memory-audit`、`/commit`。用户显式触发始终有效；在 L2/L3 下 agent 也可按 `AGENTS.md` 权限等级在触发点主动执行对应写入流程（无需用户输入命令），`/resume` 始终只读汇报。高频命令（`/remember`、`/checkpoint`、`/commit`）只保留触发句，详细规则在 `AGENTS.md`；低频流程命令保留详细步骤。`/checkpoint` 只覆写 `state/current.md`「当前焦点」；`/memory-audit` 支持可选继任演练（`/memory-audit succession`，须新会话/独立 agent，按加载预算与 7 问、文件映射输出 PASS/PARTIAL/FAIL、加载量与缺口；同会话只能记为文档走查）。
 - **设计哲学与产物边界**：完整设计依据仅保存在本仓库 `docs/memory-system-design-philosophy.md`，供模板维护者参考，**不随 `template/` 分发**；目标项目拿到的模板是自包含产物（运行规则与精简设计要点内嵌于模板，仅保留无链接的上游提示），不再复制哲学副本，避免双源漂移。
-- **`/commit` 自动探测仓库约定**：先检查当前仓库的最近提交历史、提交说明与项目文档，沿用最一致的既有约定；若仓库没有提交（新仓库）或无法判断，默认使用 Conventional Commits 英文类型前缀 + 简体中文主题/正文。推荐顺序：先 `/commit` 代码，再按等级固化交接（用户 `/recap` 或 L2/L3 自动），最后 `/commit` 记忆。
+- **`/commit` 按已声明规范提交**：项目已有明确提交约定时直接执行 `AGENTS.md`「提交规范（`/commit`）」，提交约定在适配阶段一次性确认并写入 `AGENTS.md`，运行期不探测历史提交风格；新仓库或尚未约定时默认使用 Conventional Commits 英文类型前缀 + 简体中文主题/正文。推荐顺序：先 `/commit` 代码，再按等级固化交接（用户 `/recap` 或 L2/L3 自动），最后 `/commit` 记忆。
 - **环境检查分级**：核心必需（OpenCode 二选一、Git、ripgrep）缺失为 `FAIL`；质量工具（Node/npm、`markdownlint-cli2`、`lychee`）缺失为 `INFO`、已安装但检查失败为 `FAIL`；可选工具（`yq`、`glow`、`delta`、`fzf`）为 `INFO`。
 - **项目特定内容只给占位**：`AGENTS.md` 的项目速览/不变量/仓库地图/任务入口等、`.memory/state/verify.md` 的检查命令、`.memory/state/current.md` 的项目现状、`.memory/index.md` 的相关文档、指南与检查清单中的项目工具链，均用 `TODO(project)` 注释标注，由适配步骤中的 agent 分析后填写。
 - **范围之外**：不做全局命令安装/命名空间（若项目已有同名命令，按项目自身模式处理）、不做插件、不做上下文比例自动提醒；核心是用户可控的写入权限、可审查的仓库记忆与渐进式读取。
