@@ -1,33 +1,38 @@
 ---
-description: 固化当前会话为交接文档并更新 .memory（上下文将满或结束前使用）
+description: 固化当前会话为交接文档并更新 .memory（用户显式触发，或 L2/L3 按等级自动）
 subagent: false
 ---
 
-现在执行一次「会话固化」。目标：把当前会话里值得带到下一次会话的事实写成自包含的交接文档，并同步 `.memory`。不要开始新的功能开发或重构，不要修改项目代码、配置或业务文档；只写 `.memory/` 下的记忆文件（除非发现必须修正的明显文档错误），不要提交 git。
+现在执行一次「会话固化」。本流程可由用户显式 `/recap` 触发；在 `AGENTS.md`「记忆写入权限」为 L2/L3 时，agent 也可在触发点按等级授权自动执行（无需用户输入命令）。目标：把当前会话里值得带到下一次会话的事实写成自包含的交接文档，并同步 `.memory`。不要开始新的功能开发或重构，不要修改项目代码、配置或业务文档；只写 `.memory/` 下的记忆文件，不要提交 git。遵守 `AGENTS.md` 中所有等级的硬边界，完成后简短汇报写入文件与结论。
 
-主题或补充说明：$ARGUMENTS
+主题、task 或补充说明：$ARGUMENTS
 
 执行步骤：
 
-1. 读取 `.memory/README.md`、`.memory/state/current.md`、`.memory/state/verify.md`，以及当天 `.memory/devlog/YYYY-MM-DD.md`（不存在则准备新建）。检查当前会话已经记录过什么，避免重复。
+1. 读取 `.memory/state/current.md`、`.memory/state/verify.md`、`.memory/state/open-issues.md`，以及本会话相关的 active incident（如有）。检查当前会话已经记录过什么，避免重复；无需全文重读 `.memory/README.md`。
 2. 用 `git status` 和 `git log` 确认当前分支、HEAD、未提交改动、本会话涉及的提交；只写事实，不把猜测写成结论，不确定项标注「待验证」。
-3. 生成交接文档（若已有同日同主题文档则更新它，不要产生重复文件）：
-   - 路径：`.memory/handoffs/YYYY-MM-DD-<slug>.md`（slug 为简短小写英文 kebab-case，可用主题或当前任务概括；YYYY-MM-DD 用本地日期）。
+3. 确定 `task` slug（简短小写英文 kebab-case）：优先沿用当前任务已有的 `task`；若参数/会话给出新任务，则使用新 slug；同一任务跨会话必须保持同一 `task`。
+4. 生成交接文档（参考 `.memory/handoffs/TEMPLATE.md`）：
+   - 路径：`.memory/handoffs/YYYY/MM/YYYYMMDD-<slug>.md`（YYYY/MM 用本地日期，YYYYMMDD 为本地日期；目录不存在则创建）。不要覆写已有交接文档；若目标文件已存在，追加 `-2`、`-3` 等后缀。
+   - frontmatter 至少包含 `status: active`、`date`、`task`、`branch`、`head`、`refs`（可选 `supersedes`）。
+   - 检查 `.memory/handoffs/` 中同一 `task` 是否已有 `status: active` 的交接：若有，把旧文件 frontmatter 改为 `status: superseded` 并加 `superseded-by: <新文件相对路径>`；不要删除旧文件。确保每个 `task` 最多只有一份 `status: active` 交接。
    - 内容必须自包含、可被下一次会话直接 `@` 阅读，建议不超过 150 行，包含：
-     - 标题、日期、分支/HEAD（含未提交状态）
      - 目标（用户要什么、范围与非目标）
      - 当前状态（已完成/进行中/未开始；附证据：文件、commit、测试结果）
      - 已做决策与影响（链接到 `.memory/decisions/` 与相关项目文档）
      - 改动文件与未提交内容
-     - 验证情况（运行过的命令和结果；未运行的注明）
+     - 验证情况（运行过的命令和结果；未运行的注明；HEAD 变化后标「需复验」）
+     - 排障证据（如涉及排障/复现：复现命令、退出码、关键报错切片 ≤20 行且已脱敏/原始日志路径、当前假设、已排除方案与依据）
+     - 关联事故/未决问题（如有，链接到 `.memory/incidents/` 与 `state/open-issues.md`）
      - 未决问题/风险/需要用户确认的点
      - 下一步（按优先级排序的具体动作，能直接执行）
      - 重载清单（新会话最少要读的文件/文档）
      - 踩坑与不要再尝试的方案（如果有）
-   - 不写密钥、token、私钥、凭据、大段日志或完整代码。
-4. 把本会话新的过程/结果追加到当天 `.memory/devlog/YYYY-MM-DD.md`；如果会话中产生了尚未记录的决策，则按 `.memory/decisions/NNNN-<slug>.md` 补记并更新 `.memory/index.md`；发现未解决问题追加到 `.memory/state/open-issues.md`（避免重复）。
-5. 更新 `.memory/index.md`：在「会话交接（handoffs/）」表格登记该文档（若表格不存在则新增）。
-6. 覆写 `.memory/state/current.md` 的「当前工作」与「下一步」，使其与交接文档一致。
-7. 最后只给用户一个简短结果：交接文档路径、一行摘要、下一条会话的启动提示（`/resume <相对路径>` 或 `@<相对路径>`）。提醒用户本轮上下文仍在，真正腾出上下文需要新开会话。
+   - 不写密钥、token、私钥、凭据、大段日志或完整代码；可保留脱敏的最小证据切片和原始日志路径。
+5. 如有本会话新的已验证结论/里程碑，按 `.memory/devlog/TEMPLATE.md` 新建单主题文件 `.memory/devlog/YYYY/MM/YYYYMMDD-<slug>.md`（frontmatter 含 `date`、`title`、`task`、`refs`；路径已存在则加后缀，不覆写；用链接指向交接文档，不重复全文）。没有新结论时不要为了凑数创建 devlog。
+6. 如发现新的未解决问题，先查重后追加到 `.memory/state/open-issues.md`（L2 允许自动）；已解决的 open issue 标注 `已解决（commit/日期）` 并保留记录。如果会话中产生了尚未记录的决策：按写入权限等级处理——L2 下只向用户提出建议并等待确认或显式 `/remember`（不要自动新建），L3 下才按 `.memory/decisions/TEMPLATE.md` 新建 `.memory/decisions/YYYY/MM/YYYYMMDD-<slug>.md` 并更新 `index.md`。若本会话关联 active incident：L2 下只核对 `task`/`refs` 并建议状态更新、等待用户确认（不要自动新建/改写案件），L3 下可按等级更新（仍不得新建未达到建案标准的案件）。
+7. 更新 `.memory/index.md`：在「决策记录」表格登记新决策；在「会话交接（handoffs/）」活动表按 `task` 登记本次 active 交接（含 task 列），并移除同一 task 被取代的旧行（旧文件保留在目录中）。`devlog/`、`incidents/` 不逐条登记。
+8. 覆写 `.memory/state/current.md` 的「最近更新」与「当前焦点」：任务、活动交接路径、一句话摘要；不要复制任务细节或改动「项目现状」。
+9. 最后只给用户一个简短结果：交接文档路径、task、一行摘要、下一条会话的启动提示（`/resume <相对路径>` 或 `/resume <task>`）。提醒用户本轮上下文仍在，真正腾出上下文需要新开会话。若代码尚未提交，建议顺序：先 `/commit` 代码，再 `/recap`，再 `/commit` 记忆。
 
-注意：`/recap` 本身会消耗少量上下文，应在上下文明显将满之前（约 70%–80%）执行，不要等到 95% 以上。
+注意：`/recap` 本身会消耗少量上下文，应由用户在上下文明显将满之前（约 70%–80%）触发，不要等到 95% 以上。

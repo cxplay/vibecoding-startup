@@ -1,20 +1,44 @@
 # AGENTS.md
 
-> 本文件是项目级 agent 指南。标有「待填写」的章节需在项目适配时由 agent 或人分析仓库后补全；「Agent 记忆」与「提交规范」为通用工作流，可直接保留（若项目已有自己的约定，以项目约定为准并补充说明）。
+> 本文件是项目级 agent 指南。标有项目占位注释（HTML 注释）的章节需在项目适配时由 agent 或人分析仓库后补全；「Agent 记忆」与「提交规范」为通用工作流，可直接保留（若项目已有自己的约定，以项目约定为准并补充说明）。
+
+## 记忆写入权限
+
+> 本项目选择的记忆写入权限等级：**L2 — 低风险自动**。请在初始化/适配时由**用户亲自选择并修改本行**（可选 `L0`/`L1`/`L2`/`L3`，默认 `L2`）；完整定义与边界见 `.memory/README.md`「写入权限等级」。
+
+- **优先级**：用户当前会话中的明确指令/禁止 > 本项目写入等级 > AI 默认行为。用户显式执行 `/remember`、`/checkpoint`、`/recap` 在任何等级下始终有效；用户说「本次不要写」等即临时降级。
+- **等级速查**：
+  - `L0 严格手动`：仅用户显式命令写入，AI 只提醒/建议。
+  - `L1 确认后写入`：AI 可在触发点提议（目标文件 + 拟写摘要），用户以自然语言确认后按路由写入（无需 slash 命令）；未确认不写。
+  - `L2 低风险自动（默认）`：AI 可在触发点自动写入 `state/current.md`、`state/open-issues.md`、有已验证结论的 `devlog/`、`handoffs/`（等效 `/recap`）；`decisions/`、`incidents/` 仍需用户确认或显式命令。
+  - `L3 全面主动`：AI 可在触发点自动按路由写入全部记忆类型（含 `decisions/`、`incidents/`）。
+- **所有等级的硬边界**：不自动 `git commit`/`git push`（提交仍需用户 `/commit`）；不删除/改写历史记忆；不新建未达到标准的事故；不写密钥、token、私钥、真实凭据、带查询参数的敏感 URL、大段日志或完整代码；只写长期有价值的结论、决策、验证证据、可复用踩坑或事故案件，不写推测、过程性防御分析、流水账或无关细节；不确定标「待验证」或先询问；无实质新增不写；每次自动写入后用一两句话汇报写入文件与结论。
 
 ## Agent 记忆（`.memory/`）
 
-本项目使用仓库内的手动 agent 记忆，并在 `opencode.json`（或 `opencode.jsonc`）中设置 `"compaction": {"auto": false}` 禁用 OpenCode 自动压缩（已有配置时只合并该字段，不覆盖其他设置）。约定：
+本项目使用仓库内 agent 记忆，写入权限按上方所选等级执行（默认 L2），并在 `opencode.json`（或 `opencode.jsonc` / `.opencode/opencode.json(c)`，后者优先级更高）中设置 `"compaction": {"auto": false}` 禁用 OpenCode 自动压缩、由 `permissions` 拒绝 `git push`（已有配置时只合并这些字段，不覆盖其他设置）。约定：
 
+- **写入授权**：用户显式 `/remember`、`/checkpoint`、`/recap` 始终允许写入；L2 下 AI 只能自动写入 `state/current.md`、`state/open-issues.md`、已验证结论的 `devlog/` 与 `handoffs/`，`decisions/`、`incidents/` 需用户确认或显式命令；L3 下可按路由自动写入全部类型。子代理不直接写 `.memory/`，由主代理在授权范围内汇总写入。
 - **指令加载**：OpenCode 会自动发现并加载根目录 `AGENTS.md`；不要在 `opencode.json` 的 `instructions` 中重复列出它，也不要复制到 agent 的 `system`（非空 `system` 会替换基础提示词）。
-- **可用命令**（`.opencode/commands/`）：`/recap`（固化当前会话为 `handoffs/` 交接文档）、`/resume`（读取交接/状态并核对仓库后继续）、`/remember`（随手固化一条结论）、`/checkpoint`（中途轻量快照）、`/memory-audit`（审计记忆库）、`/commit`（原子拆分提交，不 push）。
-- **隐藏目录**：`.memory/` 与 `.opencode/` 以点开头，属于隐藏目录。`rg` 默认跳过隐藏目录，搜索记忆必须显式给路径或加 `--hidden`（如 `rg --hidden -n "关键字" .memory`）；PowerShell 列目录用 `Get-ChildItem -Force`；内置 `glob` 需开启 `hidden`。不要因为普通搜索没有结果就判定记忆或命令不存在。
+- **可用命令**（`.opencode/commands/`）：`/recap`（固化当前会话为 `handoffs/` 交接文档并更新索引/状态）、`/resume`（读取交接/状态/相关事故并核对 git 后**只汇报**，用户确认后再继续）、`/remember`（随手固化一条结论或事故记录）、`/checkpoint`（只覆写 `state/current.md`「当前焦点」的轻量快照）、`/memory-audit`（审计记忆库）、`/commit`（原子拆分提交，不 push）。
+- **隐藏目录**：`.memory/` 与 `.opencode/` 以点开头，属于隐藏目录。`rg` 默认跳过隐藏目录，且 `rg --hidden` 仍受 `.gitignore`/`.git/info/exclude` 影响；搜索记忆推荐 `rg --hidden --no-ignore -n "关键字" .memory`。PowerShell 列目录用 `Get-ChildItem -Force`；内置 `glob` 需开启 `hidden`。不要因为普通搜索没有结果就判定记忆或命令不存在。
 - **工具链**：`opencode-cli`（或标准安装的 `opencode`）、`rg`、`markdownlint-cli2`、`lychee`、`yq`、`glow`、`delta`、`fzf` 等 AI/记忆工作流工具的用途、恢复与配置要点见 `doc/ai-development-workflow.md`「工具链与环境恢复」；环境验收按根目录 `ENVIRONMENT_CHECKLIST.md`（只检查、不修复；先读执行规则并只执行当前操作系统章节）。
-- **会话开始**：先读 `.memory/state/current.md` 与 `.memory/state/verify.md`；需要背景时再按 `.memory/index.md` 查 `decisions/` 与相关文档；有对应交接文档时用 `/resume <路径>` 或直接 `@` 该文件。
-- **会话结束或切换任务前**：运行 `/recap` 固化交接文档；至少更新当天 devlog 与 `.memory/state/current.md`，重大决策与未决问题按下方写入路由记录。
-- **记忆写入路由**：先读相关文件避免重复；技术决策/取舍 → 新建 `.memory/decisions/NNNN-<slug>.md` 并更新 `.memory/index.md`；进度/修复/踩坑/验证 → 追加当天 `.memory/devlog/YYYY-MM-DD.md`；未决问题/文档漂移 → `.memory/state/open-issues.md`；当前方向/阻塞/下一步 → 覆写 `.memory/state/current.md`。只写事实和有依据的判断，不确定项标注「待验证」。
+- **会话开始**：先读 `.memory/state/current.md`、`.memory/state/verify.md` 与 `.memory/state/open-issues.md`；需要背景时再按 `.memory/index.md` 查 `decisions/` 与活动交接；有对应交接文档时用 `/resume <路径或 task>` 或直接 `@` 该文件；涉及排障/事故时读取相关 active incident（`.memory/incidents/README.md`）。
+- **会话结束或切换任务前**：按写入权限等级处理——L2/L3 可在触发点自动执行等效 `/recap` 固化交接并汇报；L0/L1 只提醒用户或等待用户确认。写入时按下方路由更新 devlog（如有新结论）、任务交接、决策与未决问题，并遵守硬边界。
+- **任务模型（单一方案）**：所有任务用唯一 `task: <slug>` 标识；**每个 task 最多只有一份 `status: active` 的 handoff，它就是该任务的当前状态**。同一 task 再次 `/recap` 时，新 handoff 标 `active`，旧 handoff 标 `status: superseded` + `superseded-by`（不删除）。轻任务一份简短交接即可；重任务/并行任务用同结构多份交接。`state/current.md` 只保留「项目现状」和「当前焦点」指针，不复制任务细节。
+- **记忆写入路由**（按写入权限等级授权执行）：先读相关文件避免重复。
+  - 技术决策/取舍 → 按 `.memory/decisions/TEMPLATE.md` 新建 `.memory/decisions/YYYY/MM/YYYYMMDD-<slug>.md`，并更新 `.memory/index.md` 决策表（L2 需用户确认或显式命令，L3 可自动）；被推翻时标 `status: superseded` + `superseded-by`，不删除旧决策。
+  - 已验证进度/修复/踩坑/验证证据 → 按 `.memory/devlog/TEMPLATE.md` 新建单主题 `.memory/devlog/YYYY/MM/YYYYMMDD-<slug>.md`（frontmatter 含 `date`、`title`、`task`、`refs`；不覆写，冲突加 `-2` 等后缀）。
+  - 事故/故障案件 → 仅在满足 `.memory/incidents/README.md` 建案标准时按等级处理（L1 需用户确认，L2 需用户确认或显式命令，L3 可自动），按 `.memory/incidents/TEMPLATE.md` 新建/更新 `.memory/incidents/YYYY/MM/YYYYMMDD-<slug>.md`；普通 debug 不建 incident，写 devlog 的排障证据或 handoff。
+  - 未决问题/文档漂移 → `.memory/state/open-issues.md`（先查重）。
+  - 当前方向/焦点变化 → 覆写 `.memory/state/current.md` 的「当前焦点」（task、活动交接指针、一句话摘要）并刷新日期。
+  - 会话交接 → `/recap` 生成 `.memory/handoffs/YYYY/MM/YYYYMMDD-<slug>.md`（结构参考 `handoffs/TEMPLATE.md`，不覆写旧文件）。
+  - 只写事实和有依据的判断，不确定项标注「待验证」。
+- **不变量维护**：项目不变量只在 `AGENTS.md`「不可破坏的不变量」维护一份并同步权威文档/测试；`.memory/state/verify.md` 只保留工作流检查清单、不变量链接与最小检查命令，不重复维护全文。
+- **触发点（按等级行动）**：以下时机是记忆动作触发点——上下文接近 70%–80% 或会话将结束；任务完成或切换任务前；每排除一个高概率假设；执行破坏性/长耗时命令前；连续 3–5 条命令无新结论；发现值得留存的决策或异常。L2/L3 按等级自动执行允许范围内的动作并汇报；L0/L1 只提醒或提议。长输出先重定向到临时文件（如被 `.gitignore` 忽略的 `tmp/` 或系统临时目录），写入时只记路径、退出码与关键片段。
+- **最小证据切片**：排障/复现时允许记录复现命令、退出码、关键报错首行/栈帧（≤20 行且已脱敏）、原始日志路径、当前假设、已排除方案与依据；不要粘贴大段日志或完整代码。
 - **不写什么**：密钥、token、私钥、真实凭据、带查询参数的敏感 URL、大段日志或完整代码；`.memory/` 不能覆盖项目权威规格/代码事实。
-- 自动压缩被禁用后，接近上下文上限时应固化记忆并新开会话；应急可用手动 compaction。详见 `.memory/README.md`。
+- **禁用自动压缩的代价与兜底**：接近上下文上限时应按权限等级固化记忆并新开会话（L2/L3 可自动 `recap`，L0/L1 由用户触发/确认）；若来不及 `/recap`，触发 `/checkpoint` 保存当前焦点，或新会话从 `git status`/`git diff` + `state/current.md` 重建现场后再补记；应急可用手动 compaction。详见 `.memory/README.md`。
 
 ## 提交规范（`/commit`）
 
@@ -26,33 +50,34 @@
 - **暂存前检查**：只显式 `git add <明确路径>`，禁用 `git add -A`/`git add .`；不触碰用户未要求提交的改动，无法区分先询问；同一文件混有多个无关主题且无法安全拆分时不要交互式 `git add -p`，保留在同一提交并在正文说明或先询问。
 - **不提交**：密钥、token、私钥、真实凭据、构建产物、临时文件、生成的大体积无关文件；暂存后检查 `git diff --cached --stat` 与 `git diff --cached`，发现敏感内容停止并报告，不要打印敏感内容。
 - **提交前验证**：本次改动尚未验证时运行项目最小相关检查（测试/lint/构建，以项目约定为准）；失败则停止并报告，不使用 `--no-verify` 绕过 hooks。
-- **Git 边界**：只提交当前任务相关改动，不 `git push`、不 `git commit --amend`、不 `reset`/`restore`/`checkout`/`rebase`、不改写历史；没有可提交内容时直接说明并停止。
+- **Git 边界**：只提交当前任务相关改动，不 `git push`（项目 `opencode.json` 的 `permissions` 已拒绝）、不 `git commit --amend`、不 `reset`/`restore`/`checkout`/`rebase`、不改写历史；没有可提交内容时直接说明并停止。
 - **提交后核对**：用 `git log -1 --stat`（多个提交逐个列出）与 `git status --short` 核对，报告每个提交的短 hash、主题、涉及文件数量及仍未提交的改动。
+- **与 `/recap` 的推荐顺序**：代码改动先 `/commit`，再固化交接（用户触发 `/recap`，或在 L2/L3 下由 agent 自动执行），最后 `/commit` 提交记忆文件（`/recap` 本身不提交 git）。
 
-## 项目速览（待填写）
+## 项目速览
 
-<!-- 由项目分析后填写：项目目标、核心组件、主要数据流/架构、关键目录与运行方式。 -->
+<!-- TODO(project): 项目目标、核心组件、主要数据流/架构、关键目录与运行方式。 -->
 
-## 不可破坏的不变量（待填写）
+## 不可破坏的不变量
 
-<!-- 由项目分析后填写：协议/格式/安全/性能/兼容性/数据迁移/公开 API 等不可破坏的约束；速查版同步到 .memory/state/verify.md。 -->
+<!-- TODO(project): 协议/格式/安全/性能/兼容性/数据迁移/公开 API 等不可破坏的约束；这是项目不变量的唯一维护点，修改前同步权威文档与测试，速查命令放 .memory/state/verify.md。 -->
 
-## 环境与常用命令（待填写）
+## 环境与常用命令
 
-<!-- 由项目分析后填写：语言/运行时版本、依赖安装、构建、测试、lint、发布等常用命令。 -->
+<!-- TODO(project): 语言/运行时版本、依赖安装、构建、测试、lint、发布等常用命令。 -->
 
-## 仓库地图（待填写）
+## 仓库地图
 
-<!-- 由项目分析后填写：关键路径 → 作用 → 修改时注意事项（建议用表格）。 -->
+<!-- TODO(project): 关键路径 → 作用 → 修改时注意事项（建议用表格）。 -->
 
-## 文档导航与权威顺序（待填写）
+## 文档导航与权威顺序
 
-<!-- 由项目分析后填写：规格/接口文档、设计文档、README、代码与测试的权威顺序；`.memory/` 与历史设计文档不能覆盖当前权威规格。 -->
+<!-- TODO(project): 规格/接口文档、设计文档、README、代码与测试的权威顺序；行为事实以现行代码/测试/权威规格为准，`.memory/` 与历史设计文档不能覆盖当前权威规格。 -->
 
-## 常见任务入口（待填写）
+## 常见任务入口
 
-<!-- 由项目分析后填写：常见改动类型 → 需要修改/同步的文件与测试。 -->
+<!-- TODO(project): 常见改动类型 → 需要修改/同步的文件与测试。 -->
 
-## 测试与编码约定（待填写）
+## 测试与编码约定
 
-<!-- 由项目分析后填写：测试框架与命令、代码注释/标识符语言、文档语言、提交前最小验证要求、额外工具要求。 -->
+<!-- TODO(project): 测试框架与命令、代码注释/标识符语言、文档语言、提交前最小验证要求、额外工具要求。 -->
