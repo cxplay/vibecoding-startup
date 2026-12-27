@@ -15,11 +15,11 @@ subagent: false
    - 如果只给了主题关键词：在 `status: active` 的交接中按 task/title/正文匹配最新的一份。
    - 如果输入为空：仅在存在唯一/可明确判定的最新 `status: active` 交接时使用它；若存在多个活动交接（并行任务）或无法判断，列出候选并询问用户，不要臆测。
    - 忽略 `README.md`、`TEMPLATE.md` 与 `status: superseded` 的文档；找不到时列出可选交接文档并询问用户。
-2. 读取该交接文档、`.memory/state/current.md`、`.memory/state/verify.md`、`.memory/state/open-issues.md`，以及交接文档「重载清单」里点名的必要文件；若交接关联 active incident（`.memory/incidents/` 中 `status: investigating` 或 `mitigated` 且 `task`/`refs` 匹配），读取该事故文件。不要一次性读取无关的大文档。
+2. 读取该交接文档、`.memory/state/current.md`、`.memory/state/verify.md`、`.memory/state/open-issues.md`、`.memory/index.md` 与 `.memory/rules.md` 顶部「索引」表（相关时再读详情条目），以及交接文档「重载清单」里点名的必要文件；若交接关联 active incident（`.memory/incidents/` 中 `status: investigating` 或 `mitigated` 且 `task`/`refs` 匹配），读取该事故文件。**不要一次性读取整个 `.memory/`**；每次最多加载 1–3 条相关详细记录，并注明来源文件。修改文件前先用 `rg --hidden --no-ignore -n "<路径>" .memory` 检索引用该路径的规则/决策/事故。
 3. 用 `git status --short --branch` 与最近几次 `git log --oneline` 核对当前分支/HEAD/未提交改动是否与交接文档一致：
    - 区分「交接后被后续正常提交推进」（预期情况，不算异常）与分叉、未提交改动、丢失改动等真实差异；
    - 如果交接记录的 HEAD 或相关依赖/配置已变化，把交接中的旧验证结果标注为「需复验」，不要直接当作当前有效证据。
 4. 如果任务涉及排障/事故/复现，按项目需要补充核对运行态差异（依赖/锁文件版本、服务、端口、环境变量名称、未跟踪临时文件；不要打印敏感值），并对照 incident 的环境指纹/时间线/未决假设。
-5. 用简短中文向用户汇报：task、目标、当前已验证状态（含需复验项）、关键决策/约束、未决问题/关联事故状态、发现的任何差异或待确认项、下一步。
+5. 用简短中文向用户汇报：task、目标、当前已验证状态（含需复验项）、关键决策/约束、相关规则/死路、未决问题/关联事故状态、发现的任何差异或待确认项、下一步；注明读取的权威来源。若记忆之间或记忆与代码冲突，列出冲突与证据，不要按新旧直接采信。
 6. 默认到此停止，等待用户确认。只有当用户在消息中明确要求继续/执行（例如「继续」「执行下一步」），且仓库状态一致、下一步明确、无破坏性时，才执行下一步第一项，并在开始前用一两句话说明将做什么。如果存在不一致、阻塞、需要用户选择或下一步不明确：只汇报并提问，不要动手改代码。
 7. 恢复完成后不要重写交接文档，也不要写入 `.memory/`；如确认交接内容过期，提醒用户用 `/recap` 更新或按需 `/remember` / `/checkpoint`。

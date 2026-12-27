@@ -5,7 +5,10 @@ status: investigating
 severity: SEV3
 opened: YYYY-MM-DD
 closed:
-task: task-slug
+scope:
+task:
+last_verified: YYYY-MM-DD
+cues: []
 refs: []
 ---
 
@@ -19,7 +22,7 @@ refs: []
 
 ## 复现与最小证据
 
-<!-- 复现命令、退出码、关键报错切片（≤20 行，已脱敏）、原始日志路径。 -->
+<!-- 复现命令、退出码、关键报错切片（≤20 行，已脱敏）、原始日志路径；证据标注来源标签 [stated] / [observed] / [inferred] / [suggested]。 -->
 
 ## 时间线（追加式）
 

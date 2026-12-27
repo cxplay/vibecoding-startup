@@ -7,7 +7,8 @@
 - [`state/current.md`](state/current.md) — 项目现状 + 当前焦点指针
 - [`state/verify.md`](state/verify.md) — 修改前检查清单（不变量以 `AGENTS.md` 为准）
 - [`state/open-issues.md`](state/open-issues.md) — 已知漂移与未决问题
-- [`README.md`](README.md) — 手动写入原则、任务模型、替代 compaction 的流程
+- [`rules.md`](rules.md) — 经验规则与死路（冷启动只读顶部索引表）
+- [`README.md`](README.md) — 写入权限等级、写入决策门、任务模型、替代 compaction 的流程
 - [`doc/ai-development-workflow.md`](../doc/ai-development-workflow.md) — 面向人类开发者的 AI 工作流与命令使用指南
 
 ## 决策记录（decisions/）

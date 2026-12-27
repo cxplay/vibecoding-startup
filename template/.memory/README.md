@@ -14,8 +14,8 @@
 |---|---|---|
 | **L0 严格手动** | 只提醒/建议，不写 | 无；只有用户显式执行 `/remember`、`/checkpoint`、`/recap` 才写 |
 | **L1 确认后写入** | 在触发点提议「目标文件 + 拟写摘要」，用户以自然语言确认（如「写入」「保存」）后写入，无需 slash 命令；未确认不写 | 确认后的全部记忆类型均按写入路由执行 |
-| **L2 低风险自动（默认）** | 在触发点自动写入常规、可验证记忆并汇报 | `state/current.md`、`state/open-issues.md`、有已验证结论的 `devlog/`、`handoffs/`（等效 `/recap`）；`decisions/`、`incidents/` 仍需用户确认或显式命令 |
-| **L3 全面主动** | 在触发点自动按写入路由写入全部记忆类型并汇报 | 全部：`devlog/`、`decisions/`、`handoffs/`、`incidents/`、`state/open-issues.md`、`state/current.md` |
+| **L2 低风险自动（默认）** | 在触发点自动写入常规、可验证记忆并汇报 | `state/current.md`、`state/open-issues.md`、有已验证结论的 `devlog/`、`handoffs/`（等效 `/recap`）；`decisions/`、`incidents/`、`rules.md`（新增/修改）仍需用户确认或显式命令 |
+| **L3 全面主动** | 在触发点自动按写入路由写入全部记忆类型并汇报 | 全部：`devlog/`、`decisions/`、`handoffs/`、`incidents/`、`rules.md`、`state/open-issues.md`、`state/current.md` |
 
 **优先级**：用户当前会话中的明确指令/禁止 > 本项目写入等级 > AI 默认行为。用户显式执行 `/remember`、`/checkpoint`、`/recap` 在任何等级下始终有效；用户说「本次不要写」等即临时降级。
 
@@ -23,7 +23,7 @@
 
 - 不自动 `git commit`/`git push`（提交仍需用户 `/commit`）；不删除或改写历史记忆；不新建未达到标准的事故。
 - 不写密钥、token、私钥、真实凭据、带查询参数的敏感 URL、大段日志或完整代码。
-- 只记录有长期价值的结论、决策、验证证据、可复用踩坑或事故案件；**默认不写**推测、过程性防御分析、每步流水账、无关细节；不确定标「待验证」或先询问；无实质新增不写。
+- 只记录有长期价值的结论、决策、验证证据、可复用规则/踩坑或事故案件；**默认不写**推测、过程性防御分析、每步流水账、无关细节；不确定标「待验证」或先询问；无实质新增不写。
 - 子代理不直接写 `.memory/`；由主代理在授权范围内汇总写入。
 - 长输出先重定向到临时文件（如被 `.gitignore` 忽略的 `tmp/` 或系统临时目录）；写入时只保留脱敏的最小证据切片与原始日志路径。
 - 每次 AI 自动写入后，用一两句话汇报写入文件与结论；用户可要求纠正（通过新条目/状态标记，不抹历史）。
@@ -34,8 +34,9 @@
 
 ```text
 .memory/
-├── README.md          本文件：写入权限等级、目录约定、流程、禁用自动压缩的原因
+├── README.md          本文件：写入权限、写入决策门、读取预算、目录约定、禁用自动压缩的原因
 ├── index.md           导航：当前状态入口 + 决策表 + 活动交接表（不是事实源）
+├── rules.md           经验规则与死路（顶部索引冷启动读取，详情按需；失效条目不删除）
 ├── decisions/         决策记录（ADR 风格，一决策一文件；被推翻时标 superseded）
 │   ├── TEMPLATE.md    决策模板
 │   └── YYYY/MM/YYYYMMDD-<slug>.md
@@ -64,9 +65,9 @@
 |---|---|
 | `/recap [主题或 task]` | 固化当前会话为 `handoffs/` 交接文档，同步任务状态、devlog/decisions/open-issues/current 与 index |
 | `/resume [交接路径、task 或主题]` | 新会话开始：读取交接与状态、核对 git（及排障运行态）后**只汇报**；用户确认后再执行下一步 |
-| `/remember [内容]` | 固化一条结论（决策/进度/坑/未决问题/事故记录）；无参数则提取本轮未记录要点 |
+| `/remember [内容]` | 固化一条结论（决策/规则/进度/坑/未决问题/事故记录）；无参数则提取本轮未记录要点 |
 | `/checkpoint [备注]` | 轻量快照，只覆写 `state/current.md` 的「当前焦点」；不写 devlog/交接 |
-| `/memory-audit` | 审计 `.memory/`：断链、索引漏项、过期状态、重复、任务/生命周期、泄密 |
+| `/memory-audit` | 审计 `.memory/`：断链、索引漏项、过期/失效、重复、任务/生命周期、预算、泄密 |
 | `/commit [范围或备注]` | 先探测仓库提交约定（新仓库默认中文约定），按主题拆分为原子提交，不 push（项目 `permissions` 也拒绝） |
 
 > **隐藏目录提醒**：`.memory/` 与 `.opencode/` 以点开头，shell 里 `rg pattern` 默认跳过它们。推荐检索命令：`rg --hidden --no-ignore -n "关键字" .memory`（`--no-ignore` 同时绕过 `.gitignore`/`.git/info/exclude` 等忽略规则）。PowerShell 列目录用 `Get-ChildItem -Force`。不要因为普通搜索没结果就认为记忆不存在。详见 [`doc/ai-development-workflow.md`](../doc/ai-development-workflow.md) 第 10.4 节。
@@ -79,14 +80,72 @@
 - `/resume <task>` 直接选择该任务的 active handoff；`index.md` 的活动交接表按 `task` 列出全部当前任务。
 - `state/current.md` 只保留「项目现状」和「当前焦点」指针（task、active handoff 路径、一句话摘要），不复制任务细节。
 
+## 写入决策门（Writeback Gate）
+
+写任何持久记忆前（无论用户触发、L2/L3 自动，还是人工编辑），先通过这道门槛：
+
+1. **未来 agent 会因此改变什么行为？** 不能改变未来判断的内容不写。
+2. **适用条件与范围是什么？** 写清何时适用、何时不适用；范围变化时保留仍有效的部分。
+3. **证据 / 来源是什么？** 用来源标签标注：`[stated]`（用户明确说的）、`[observed]`（工具/代码/日志/测试观察到的）、`[inferred]`（自己的推断）、`[suggested]`（未确认的建议）。**不要把推断写成事实**：`[inferred]` 内容必须显式标注；`[suggested]` 不作为既成结论。
+4. **已有权威记录在哪里？** 先检索已有 files，优先更新或 `supersede` 旧条目；同一结论只保留一个权威落点，不制造重复文件。
+
+结果映射：
+
+| 结果 | 动作 |
+|---|---|
+| 没有长期价值 / 重复内容 | `skip`（不写） |
+| 修改已有结论 | `update_existing` 或 `supersede`（保留历史） |
+| 已被接受的技术决策 | `decisions/`（含范围、证据、被否决方案） |
+| 可复用的规则 / 踩坑 / 死路 | `rules.md`（索引一行 + 详情条目） |
+| 需要跨会话跟进的未决项 | `state/open-issues.md` |
+| 达到标准的事故 / 故障证据链 | `incidents/` |
+| 当前工作焦点 / 会话状态 | `state/current.md` / `handoffs/` |
+
+**复发门槛**：`[inferred]` 的经验只有经过 **3+ 独立信号且跨 2+ 会话**（或用户明确确认）才能晋升为长期规则/决策；不足时留在 devlog/未决问题，或只作为临时备注，不写成规则。**失败教训写成可复核的事实数据**（“当 X 发生时，Y 曾失败 / Z 曾修复过，适用条件为 …”），不要写成无条件命令。
+
+**冲突处理**：不要按「谁更新」决定冲突。先比较范围、证据和例外；对未验证的矛盾，保留已接受规则并报告冲突、询问用户确认后再改权威记录；需要永久替换时用 `supersedes` / `superseded-by` 双向链接并保留历史。
+
+## 渐进式读取、信任层级与预算
+
+**冷启动读取顺序**（会话开始只做这些）：
+
+1. 读 `state/current.md`、`state/verify.md`、`state/open-issues.md`；
+2. 读 `index.md` 与 `rules.md` 的顶部「索引」表；
+3. 有对应交接文档时用 `/resume <路径或 task>` 读取，或 `@` 该交接文档；
+4. 需要背景/历史时用 `index.md` 与检索定位，**每次最多加载 1–3 条相关详细记录**，不要默认加载整个 `.memory/`。
+
+**按需检索**：使用 `rg --hidden --no-ignore` 或 frontmatter 的 `cues`（可选关键词数组）查找相关记录；修改文件/目录前，先检索记忆中引用该路径的规则、决策、事故（例如 `rg --hidden --no-ignore -n "<路径>" .memory`），避免重踩已知坑。没有命中时不加载无关内容；使用记忆时注明来源文件。
+
+**信任层级**：
+
+| 记忆类型 | 信任姿态 |
+|---|---|
+| `AGENTS.md` 中人工确认的不变量/规范 | 高；操作约束的权威来源 |
+| `decisions/`、`rules.md`（有 scope/evidence 且环境仍匹配） | 记录范围内高信任；先核对适用条件与最后验证时间 |
+| `devlog/`、`incidents/` | 证据记录；以当前代码/测试/日志复核为准 |
+| `state/current.md`、`handoffs/`、`state/open-issues.md` | 工作状态快照，低信任；必须用 `git status`/代码/测试现场核对，旧验证标「需复验」 |
+| `index.md` | 仅导航；索引与文件冲突时索引视为错误 |
+
+**大小预算**（软上限，超出时重组/拆分/归档，不是停止写入）：
+
+| 文件 | 建议上限 |
+|---|---|
+| `AGENTS.md` | ≤ 200 行 |
+| `state/current.md` | ≤ 40 行 |
+| `state/verify.md` | ≤ 80 行 |
+| `index.md` | ≤ 200 行 |
+| `rules.md` 顶部索引 | ≤ 50 行（详情按需读取） |
+| 单份 handoff | ≤ 150 行 |
+
 ## 何时写记忆（按权限等级与触发点）
 
-用户显式触发上述命令始终可写；AI 按等级（L0 只提醒 / L1 确认后写 / L2 低风险自动 / L3 全面主动）在触发点执行下表动作。
+用户显式触发上述命令始终可写；AI 按等级（L0 只提醒 / L1 确认后写 / L2 低风险自动 / L3 全面主动）在触发点执行下表动作，并且每次都要先过「写入决策门」。
 
 | 时机 | 写到哪里 | L2 下 AI 可自动？ |
 |---|---|---|
-| 用户可感知的功能/修复已完成，或有可复用踩坑/验证结论 | 新建单主题文件 `devlog/YYYY/MM/YYYYMMDD-<slug>.md`（frontmatter 含 `date`/`title`/`task`/`refs`，结构见 `devlog/TEMPLATE.md`）；不覆写同名文件 | 是（有已验证结论时；无实质新增不写） |
-| 做出难以逆转的技术选择（算法、格式、边界、取舍） | 按 `decisions/TEMPLATE.md` 新建 `decisions/YYYY/MM/YYYYMMDD-<slug>.md`，并更新 `index.md` 决策表 | 否，需用户确认或显式命令（L3 可自动） |
+| 用户可感知的功能/修复已完成，或有可复用踩坑/验证结论 | 新建单主题文件 `devlog/YYYY/MM/YYYYMMDD-<slug>.md`（frontmatter 含 `date`/`title`/`task`/`cues`/`refs`，结构见 `devlog/TEMPLATE.md`）；不覆写同名文件 | 是（有已验证结论时；无实质新增不写） |
+| 做出难以逆转的技术选择（算法、格式、边界、取舍） | 按 `decisions/TEMPLATE.md` 新建 `decisions/YYYY/MM/YYYYMMDD-<slug>.md`（含 scope/evidence/`last_verified`），并更新 `index.md` 决策表 | 否，需用户确认或显式命令（L3 可自动） |
+| 可复用的规则、踩坑或死路（经写入决策门/复发门槛） | 更新 `rules.md` 索引表与详情条目（`R-YYYYMMDD-<slug>`，含范围/证据/最后验证/状态/关键词） | 否，需用户确认或显式命令（L3 可自动） |
 | 满足 `incidents/README.md` 事故标准（线上/用户可感知/数据安全/跨会话无根因/需复盘） | 按 `incidents/TEMPLATE.md` 新建或更新 `incidents/YYYY/MM/YYYYMMDD-<slug>.md` | 否，需用户确认或显式命令（L3 可自动） |
 | 发现且暂未修复的问题/漂移 | 追加到 `state/open-issues.md`（先查重） | 是 |
 | 当前方向/焦点变化 | 覆写 `state/current.md` 的「当前焦点」（仅 task、交接指针、一句话摘要） | 是 |
@@ -94,22 +153,39 @@
 | 会话结束/上下文将满/切换任务 | 生成/更新 `handoffs/YYYY/MM/YYYYMMDD-<slug>.md`（等效 `/recap`）并更新索引与状态 | 是 |
 | 长任务中途/破坏性或长耗时操作前 | 轻量快照 `state/current.md`「当前焦点」（等效 `/checkpoint`） | 是 |
 
-**写什么**：结论与理由（why）、被否决的方案、关键 commit、受影响文件/模块、验证方式；排障时允许最小证据切片（复现命令、退出码、关键报错首行/栈帧，≤20 行且已脱敏）和原始日志路径。
+**写什么**：结论与理由（why）、被否决的方案、关键 commit、受影响文件/模块、验证方式、可复用规则/死路；排障时允许最小证据切片（复现命令、退出码、关键报错首行/栈帧，≤20 行且已脱敏）和原始日志路径。
 
-**不写什么**：密钥、token、私钥、真实凭据、带查询参数的敏感 URL、大段日志/代码粘贴、与仓库现有文档重复的细节（用链接引用）、推测或过程性防御分析。
+**不写什么**：密钥、token、私钥、真实凭据、带查询参数的敏感 URL、大段日志/代码粘贴、与仓库现有文档重复的细节（用链接引用）、推测或过程性防御分析、**Git/代码可直接推导的事实**（命令、目录结构等以代码/权威文档为准）。
 
 **粒度与元数据**：
 
-- `devlog/` **单主题单文件**，路径 `YYYY/MM/YYYYMMDD-<slug>.md`，frontmatter 至少 `date`、`title`（一句话摘要）、可选 `task`、`refs`。目录列表可见日期与主题；用 `rg --hidden --no-ignore -n '^title:' .memory/devlog` 可列出全部摘要。不覆写已有文件，冲突时追加 `-2`、`-3` 后缀。
+- `devlog/` **单主题单文件**，路径 `YYYY/MM/YYYYMMDD-<slug>.md`，frontmatter 至少 `date`、`title`（一句话摘要）、可选 `task`、`cues`、`refs`。目录列表可见日期与主题；用 `rg --hidden --no-ignore -n '^title:' .memory/devlog` 可列出全部摘要。不覆写已有文件，冲突时追加 `-2`、`-3` 后缀。
 - `decisions/`、`handoffs/`、`incidents/` 同样使用 `YYYY/MM/YYYYMMDD-<slug>.md` 分片，不覆写已有历史文件（冲突加后缀）；`handoffs/` 的旧 active 在取代时只改 `status`/`superseded-by`。
 - 维护性工作如无「为什么/坑/结论」，不必每次记录；连续维护可在自然边界（周/月/发布/阶段结束）写一条维护批次摘要 `devlog/YYYY/MM/YYYYMMDD-maintenance-<scope>.md`，用 `refs` 指向 commit 范围，不逐条抄提交。
 - 事后不重写历史条目，纠正放在新条目；历史提交追溯直接看 `git log`。
 
+### 经验规则与死路（rules.md）
+
+`rules.md` 是**人工/agent 按等级确认后维护的精选防坑表**，不是流水账：
+
+- **顶部索引（冷启动只读）**：`ID | 触发条件 / 症状 | 摘要 | 范围 | 高风险`，保持精简（≤ 50 行）。
+- **详情条目**：`### R-YYYYMMDD-<slug>：<标题>`，必须包含：
+  - `状态`：`active` / `invalidated` / `superseded`
+  - `范围`：文件/目录/环境/版本/条件，以及何时不适用
+  - `触发 / 症状`
+  - `规则 / 事实`：写成「当 X 发生时，Y 有效 / Z 曾失败」的事实数据，不写成无条件命令
+  - `证据`：`[stated]` / `[observed]` / `[inferred]` + 文件/commit/测试/日志来源
+  - `最后验证`：YYYY-MM-DD（环境或依赖变化后需复核）
+  - `关键词`：可选，供检索
+  - `失效 / 取代说明`：失效或被取代时保留条目并写明原因、日期与替代项；**不删除历史**
+- 写入前先查重并过写入决策门；`[inferred]` 条目需满足复发门槛（3+ 信号、跨 2+ 会话）或用户确认；L2 下新增/修改需用户确认或显式 `/remember`。
+- 查询示例：`rg --hidden --no-ignore -n '^### R-|\*\*状态\*\*|\*\*最后验证\*\*' .memory/rules.md` 与 `rg --hidden --no-ignore -n "<路径/症状>" .memory/rules.md`。
+
 ## 触发点与自动范围（按等级）
 
-以下时机是记忆动作触发点：上下文接近 70%–80% 或会话将结束；任务完成或切换任务前；每排除一个高概率假设；执行破坏性/长耗时命令前；连续 3–5 条命令无新结论；发现值得留存的决策或异常提示。
+以下时机是记忆动作触发点：上下文接近 70%–80% 或会话将结束；任务完成或切换任务前；每排除一个高概率假设；执行破坏性/长耗时命令前；连续 3–5 条命令无新结论；发现值得留存的决策、规则/死路或异常提示。
 
-- **L2/L3**：按上表允许范围自动执行并汇报；无实质新增不写；决策/事故在 L2 下仍需用户确认或显式命令。
+- **L2/L3**：按上表允许范围自动执行并汇报；无实质新增不写；决策、事故与 `rules.md` 在 L2 下仍需用户确认或显式命令。
 - **L0/L1**：只提醒用户，或（L1）提出具体写入建议并等待用户自然语言确认；未确认不写。
 - 用户可在任意时刻明确要求暂停/降级/不要写记忆，该会话指令优先于项目等级。
 
@@ -117,9 +193,9 @@
 
 当上下文接近模型上限（建议约 70%–80%）、准备切换任务、或会话结束前：
 
-1. **固化**：由用户触发 `/recap [主题或 task]`（或 L2/L3 下由 agent 按触发点自动执行等效流程）把本次会话写成 `handoffs/` 下的交接文档，同时更新同任务旧交接状态、`devlog/`（如有新结论）、`decisions/`（按等级/确认）、`state/current.md`、`state/open-issues.md` 与 `index.md`。中途可触发 `/checkpoint`、`/remember` 保存关键信息。
+1. **固化**：由用户触发 `/recap [主题或 task]`（或 L2/L3 下由 agent 按触发点自动执行等效流程）把本次会话写成 `handoffs/` 下的交接文档，同时更新同任务旧交接状态、`devlog/`（如有新结论）、`decisions/`（按等级/确认）、`rules.md`（符合门槛时按等级/确认）、`state/current.md`、`state/open-issues.md` 与 `index.md`。中途可触发 `/checkpoint`、`/remember` 保存关键信息。
 2. **验证**：确认写下的结论与当前代码/测试一致（不把猜测写成事实；不确定的标注 `待验证`）。HEAD 或依赖变化后的旧验证结果标为「需复验」。
-3. **切换**：新开会话，第一轮运行 `/resume <交接路径或 task>`（或直接 `@` 该交接文档）→ agent 读取交接、`state/current.md`、`state/verify.md`、`state/open-issues.md`、相关 active incidents 与重载清单文件，并核对 git 后汇报；**用户确认后**再执行下一步。从 `.memory` 重建上下文，而不是依赖上次会话的摘要。
+3. **切换**：新开会话，第一轮按冷启动顺序读取，并用 `/resume <交接路径或 task>`（或直接 `@` 该交接文档）核对交接、`state/current.md`、`state/verify.md`、`state/open-issues.md`、`rules.md` 索引、相关 active incidents 与重载清单文件，并核对 git 后汇报；**用户确认后**再执行下一步。从 `.memory` 重建上下文，而不是依赖上次会话的摘要。
 
 这是**有损但可控的**：损失的是未固化的中间过程（推理、试错），保留的是结论、依据与状态。
 
