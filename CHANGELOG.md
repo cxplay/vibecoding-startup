@@ -2,6 +2,32 @@
 
 本文件记录 `vibecoding-startup` 模板仓库的发布版本与兼容性说明。记忆系统格式使用独立的 `memory_schema` 版本，与模板发布版本 `template_release` 分别演进；具体升级步骤见 [`docs/upgrading-memory-system.md`](docs/upgrading-memory-system.md)。
 
+## [1.2.1] - 2026-12-28
+
+补丁版本：`memory_schema` 保持 `1.0.0`；吸收 `telegram-iv-bot` 对 `1.2.0` 的升级反馈，修复 PowerShell 暂存区 Betterleaks 扫描管道并排除归档占位检查误报。
+
+### 1.2.1 修复与文档完善
+
+- 修复根/模板 `scripts/session-check.ps1` 的暂存区 Betterleaks 扫描：不再先把 `git diff --cached` 捕获为变量/数组再重放，也不给 git diff 加 `2>&1`（PowerShell 会改写对象流导致 `invalid Git file header`）；改为直接管道 `& git diff --cached ... | & betterleaks @stagedArgs 2>&1`。已用临时 `GIT_INDEX_FILE` 暂存真实改动验证 `betterleaks (staged)` PASS 且脚本退出码 0。
+- 占位检查排除 `.memory/archive`（脚本 `--glob '!.memory/archive/**'`），并同步 5.4、适配提示词、README、环境检查 C09 与 `state/verify.md` 示例，避免归档原文中的 `TODO(project)` 示例误报；5.4 注明 lychee 活动列表可按项目增补 `.memory/rules.md`、`state/*.md`、`archive/INDEX.md` 等。
+- 根/模板 `.memory/VERSION` 更新 `template_release: 1.2.1`；README/升级指南同步版本；反馈临时文件名 `UPSTREAM_FEEDBACK_MEMORY_SYSTEM_1_2_0.md` 已按用户要求删除且不纳入提交。
+
+### 目标项目合并矩阵（1.2.0 → 1.2.1）
+
+| 文件 | 变更类型 | 常见已本地化形态 / 建议动作 |
+|---|---|---|
+| `.memory/VERSION` | 元数据 | 仅将 `template_release` 改为 `1.2.1`（`memory_schema` 保持 `1.0.0`） |
+| `scripts/session-check.ps1` | 参考脚本修复 | 暂存区 Betterleaks 改为直接管道（不加 `2>&1`/不先捕获变量）；占位检查加 `--glob '!.memory/archive/**'`；保留项目自定义检查（如测试/构建） |
+| `doc/ai-development-workflow.md` | 文档 | 合并 5.4 的 PowerShell 暂存区管道注意项、归档占位排除与 lychee 活动列表补充说明 |
+| `ENVIRONMENT_CHECKLIST.md` | 检查清单 | C09 占位检索加 `--glob '!.memory/archive/**'`；保留项目检查项 |
+| `doc/memory-audit-snippets.md` | 无变化 | 无需动作 |
+| `.opencode/commands/*` | 无变化 | 无需动作 |
+| `.memory/archive/` 既有内容 | 不覆盖 | 归档原文与副本保持原样 |
+
+### 兼容性（1.2.0 → 1.2.1）
+
+- 与 `1.0.0`–`1.2.0` 的 `memory_schema` 完全兼容；仅修复 PowerShell 暂存区扫描管道与占位检索范围，不新增依赖或改变脚本只读/退出码契约。
+
 ## [1.2.0] - 2026-12-28
 
 次要版本：`memory_schema` 保持 `1.0.0`；参考下游 `chunk-deliver` 的一键收尾脚本，新增默认 PowerShell 7+ 的项目本地化会话启动/收尾脚本参考与适配建议。

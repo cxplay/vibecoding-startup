@@ -9,7 +9,7 @@
 ```text
 vibecoding-startup/
 ├── README.md                          本文件：使用说明与复制清单
-├── CHANGELOG.md                       模板仓库发布记录（当前 1.2.0）
+├── CHANGELOG.md                       模板仓库发布记录（当前 1.2.1）
 ├── AGENTS.md                          本仓库自举 agent 指南（模板维护者使用；非 template 产物）
 ├── opencode.json                      本仓库自举 OpenCode 配置
 ├── .markdownlint-cli2.jsonc           本仓库自举 Markdown lint 配置
@@ -74,9 +74,9 @@ vibecoding-startup/
 
 ## 版本与升级
 
-- 当前模板发布版本：**1.2.0**；记忆系统格式版本（`memory_schema`）：**1.0.0**。
+- 当前模板发布版本：**1.2.1**；记忆系统格式版本（`memory_schema`）：**1.0.0**。
 - 发布记录见 [`CHANGELOG.md`](CHANGELOG.md)；版本标记位于 `template/.memory/VERSION` 与根 `.memory/VERSION`。
-- 升级/迁移（含 `0.x` 原型 → `1.0.0`、`1.0.0 → 1.0.1/1.0.2/1.0.3/1.0.4/1.0.5/1.1.0/1.1.1/1.2.0`）见 [`docs/upgrading-memory-system.md`](docs/upgrading-memory-system.md)；目标项目升级前先核对 `.memory/VERSION`，手动合并，不自动重写历史记忆。
+- 升级/迁移（含 `0.x` 原型 → `1.0.0`、`1.0.0 → 1.0.1/1.0.2/1.0.3/1.0.4/1.0.5/1.1.0/1.1.1/1.2.0/1.2.1`）见 [`docs/upgrading-memory-system.md`](docs/upgrading-memory-system.md)；目标项目升级前先核对 `.memory/VERSION`，手动合并，不自动重写历史记忆。
 
 ## 目标项目的适配步骤（手动复制）
 
@@ -106,7 +106,7 @@ vibecoding-startup/
     - 若已安装 `betterleaks`（可选），按 `doc/ai-development-workflow.md` 第 10.4 节先运行泄露扫描（0 通过，1 停止并只报告位置，2 工具错误；可接受字串由用户确认后最小范围放行）；未安装可跳过；
     - 若项目已本地化会话脚本，运行 `pwsh -NoProfile -File scripts/session-check.ps1`（或等价项目命令；可选工具缺失 `SKIP`，检查失败 `FAIL` 并退出码 1）；
     - 运行 `markdownlint-cli2` 与 `lychee --offline --no-progress doc/ai-development-workflow.md .memory/README.md`（工具缺失可跳过）；
-    - 用 `rg --hidden --no-ignore -n 'TODO\(project\)' AGENTS.md .memory doc ENVIRONMENT_CHECKLIST.md` 确认没有未处理占位（保留的需说明原因）；
+    - 用 `rg --hidden --no-ignore -n --glob '!.memory/archive/**' 'TODO\(project\)' AGENTS.md .memory doc ENVIRONMENT_CHECKLIST.md` 确认没有未处理占位（归档已排除；保留的需说明原因）；
     - 可按 `ENVIRONMENT_CHECKLIST.md` 做一次只读环境检查（核心项须通过，质量/安全增强/可选工具缺失为 `INFO`）。
 
 > **隐藏目录提醒**：`.memory/` 与 `.opencode/` 以点开头，`template/` 下的这两个目录在文件管理器中可能默认隐藏。复制时请显示隐藏文件；PowerShell 用 `Get-ChildItem -Force`，检索记忆推荐 `rg --hidden --no-ignore -n "关键字" .memory`（`rg` 默认跳过隐藏目录，且 `.gitignore` 仍可能过滤结果）。
