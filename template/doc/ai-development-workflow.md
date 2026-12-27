@@ -140,7 +140,25 @@ ENVIRONMENT_CHECKLIST.md           环境只读检查清单
 
 **信任层级**：`AGENTS.md` 人工确认的不变量为操作权威；`decisions/`、`rules.md` 在 `status: accepted/active` 且有 scope/evidence 且环境仍匹配时范围内可信；`status: needs_review` 的规则/决策不得直接作为现行约束，先按 `reopen_when`/证据复核并标注「需复验」；`devlog/`、`incidents/` 是证据记录（以代码/测试/日志复核为准）；`state/current.md`、`handoffs/`、`open-issues.md` 是低信任工作快照（需 git/代码/测试现场核对，旧验证标「需复验」）；`state/pending.md` 是未确认草稿，最低信任、不得作为事实引用；`index.md`、`archive/INDEX.md` 仅导航，索引与文件冲突时索引视为错误；`archive/` 或 `invalidated`/`superseded` 条目只作历史参考。**证据优先序**：现行代码/测试/权威规格 > `[observed]` > `[stated]`（与观察矛盾需说明/询问） > `[inferred]` > `[suggested]`/pending；不是“新旧”顺序。
 
-**大小预算**（软上限，超出时重组/拆分/归档而不是停止写入；仅作预警信号，不是删除历史配额）：`AGENTS.md` ≤200 行、`state/current.md` ≤40 行、`state/verify.md` ≤80 行、`state/open-issues.md`/`state/pending.md` ≤60 行、`index.md`/`archive/INDEX.md` ≤200 行、`rules.md` 顶部索引 ≤50 行、单份 handoff ≤150 行。
+**大小预算**（软上限，超出时重组/拆分/归档而不是停止写入；仅作预警信号，不是删除历史配额；以下行数均按**非空行**计，忽略空行，可用 `rg -c '\S' <文件>` 统计）：`AGENTS.md` ≤200 非空行、`state/current.md` ≤40 非空行、`state/verify.md` ≤80 非空行、`state/open-issues.md`/`state/pending.md` ≤60 非空行、`index.md`/`archive/INDEX.md` ≤200 非空行、`rules.md` 顶部索引 ≤50 非空行、单份 handoff ≤150 非空行。
+
+### 大型项目精简版 AGENTS 记忆章节（可选）
+
+已有较长 `AGENTS.md`（大量项目不变量/仓库地图）的项目，可只保留下面这段紧凑摘要，并指向 `.memory/README.md` 获取完整规则，避免 `AGENTS.md` 继续膨胀：
+
+````markdown
+## 记忆写入权限
+
+当前等级：L2（用户按习惯选择 L0–L3；完整定义与优先级见 `.memory/README.md`「写入权限等级」）。
+
+## Agent 记忆（`.memory/`）
+
+- 仅用户显式 `/remember`、`/checkpoint`、`/recap`，或按所选写入等级授权时才写；默认不写；写入前过写入决策门，来源标签不洗白。
+- 冷启动只读 `state/current.md`、`state/verify.md`、`state/open-issues.md`、`state/pending.md` 未处理摘要、`index.md`、`rules.md` 顶部索引；按需加载，不默认读全 `.memory/` 或 `archive/`。
+- 写入路由：决策 → `decisions/YYYY/MM/YYYYMMDD-<slug>.md`；规则/死路 → `rules.md`；已验证结论 → `devlog/YYYY/MM/YYYYMMDD-<slug>.md`；未确认候选 → `state/pending.md`；事故 → `incidents/`；未决 → `state/open-issues.md`；焦点 → `state/current.md`；会话交接 → `/recap` 生成 `handoffs/YYYY/MM/YYYYMMDD-<slug>.md`（每个 `(task, branch, worktree)` 现场最多一份 active）。
+- 硬边界：不写密钥/凭据/大段日志/完整代码/推测与无关细节；不静默删改历史（合规受控擦除例外）；归档/清理需用户确认；不自动 commit/push；来源标签不得洗白。
+- 会话开始按冷启动读取；会话结束/切任务前提醒用户 `/recap`（L2/L3 可按等级自动固化并汇报）。完整规则见 `.memory/README.md` 与 `doc/ai-development-workflow.md`。
+````
 
 ### 事故记录（incidents/）的边界
 
@@ -442,7 +460,7 @@ AI 负责执行与整理，人类负责目标、取舍、验收、**选择记忆
 
 - 上表中 `markdownlint-cli2`、`lychee` 为质量工具（缺失记 INFO），`yq`/`glow`/`delta`/`fzf`/`prettier` 为可选推荐；均可按需安装，不阻塞核心闭环。
 - 仓库应提交 `.markdownlint-cli2.jsonc`（markdownlint-cli2 自动发现 `.jsonc`/`.yaml`；不自动发现 `.markdownlint-cli2.json`，后者需 `--config` 才能加载）。配置包含 `**/*.md`、`.memory/**/*.md`、`.opencode/commands/*.md` 等 globs，`ignores` 预置 `node_modules/**`、`dist/**`、`build/**`、`.venv/**`、`coverage/**` 等待裁剪项。
-- `lychee` 尚无仓库配置文件，按需用 `lychee --offline --no-progress <文件>` 检查本地链接；若团队决定强制全仓库规则，可再补充配置与 CI 步骤。
+- `lychee` 尚无仓库配置文件，按需用 `lychee --offline --no-progress <文件>` 检查本地链接；若团队决定强制全仓库规则，可再补充配置与 CI 步骤。归档原文保留原样，移动到 `archive/` 后其中的相对链接可能失效：**不要为修链接改写归档原文**，全仓库链接检查可排除 `archive/` 并作为预期例外，检索使用 `archive/INDEX.md` 与 `rg`。
 - 可选强制防泄密：在项目 pre-commit 或 CI 中运行 `gitleaks` 等扫描工具；模板不强制绑定具体工具，记忆保护以手动写入为边界。
 
 ### 10.4 隐藏目录与记忆检索

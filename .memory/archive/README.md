@@ -33,3 +33,4 @@
 - `state/pending.md` 已提升条目保留 `[x] 已提升 → <路径>（确认人/日期）`；已处理/过期条目经用户确认后移入 `archive/pending/` 并登记索引，腾出 pending 预算。
 - 归档记录不参与冷启动读取；需要时显式检索，例如 `rg --hidden --no-ignore -n "关键字" .memory/archive` 或先查 `archive/INDEX.md`。
 - 安全：不得归档密钥、token、凭据或大段日志；归档前仍遵守脱敏与最小证据切片规则。
+- **链接与校验例外**：归档原文保留原样，其中的相对 Markdown 链接移动后可能失效；**不要为了修链接改写归档原文**。全仓库链接检查应排除 `archive/`（或作为预期例外记录），检索/溯源使用 `archive/INDEX.md` 与 `rg --hidden --no-ignore`。归档副本不得被后续模板复制覆盖。

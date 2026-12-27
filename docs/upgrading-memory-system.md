@@ -39,7 +39,7 @@ template_release: 1.0.0
    - 同一 major：按 changelog 合并模板文档/命令/配置/规则；保留目标项目自定义内容；不要覆盖已有历史记忆。
    - major 变化：按对应迁移指南逐项处理结构/字段/命名迁移，确认无误后再更新 `memory_schema`。
    - 当前 `/memory-audit` 支持的 `memory_schema` 为 `1.x`（本模板发布 1.0.0）；遇到更高 major 或无法识别的格式应停止升级并询问维护者，不猜测迁移。
-4. **手动合并**：`AGENTS.md`、`.memory/README.md`、`opencode.json`、命令与检查清单可能与目标项目已有定制冲突，需人工合并；不得盲目覆盖。
+4. **手动合并**：`AGENTS.md`、`.memory/README.md`、`opencode.json`、命令与检查清单可能与目标项目已有定制冲突，需人工合并；不得盲目覆盖。升级过程中的编辑/验证由执行者完成；**默认不自动 `git commit`/`git push`**：由用户审阅改动后，按项目提交规范在升级分支显式暂存并提交（若用户明确要求执行者提交，也只在升级分支按项目规范提交，不 push）。
 5. **更新版本标记**：完成结构迁移并通过验证后，再创建/更新 `.memory/VERSION`（`memory_schema` 与 `template_release` 同步为目标版本；迁移前不要提前写入 1.0 的 `VERSION`）。`template_release` 只记录最近一次升级所依据的模板版本。
 6. **验证与记录**：运行 `/memory-audit`、`markdownlint-cli2`、`lychee --offline` 与占位检索（如有）；将升级决策写入 `.memory/decisions/`（或按项目规则记录 devlog/handoff）；旧历史/归档保持可追溯。
 7. **回滚**：如升级失败，使用 git 回退未提交变更或恢复升级前提交；不要删除旧记忆规避问题。
@@ -53,13 +53,17 @@ template_release: 1.0.0
    - 从新模板复制 `.memory/README.md`、`index.md`、`rules.md`、`decisions/TEMPLATE.md`、`devlog/TEMPLATE.md`、`handoffs/README.md`、`handoffs/TEMPLATE.md`、`incidents/README.md`、`incidents/TEMPLATE.md`、`archive/README.md`、`archive/INDEX.md`、`state/pending.md` 与 `state/current.md`/`verify.md`/`open-issues.md` 的空白结构；**不要直接覆盖目标项目已有 `state/current.md`/`verify.md`/`open-issues.md`**，需合并保留其项目内容。
    - 保留并合入目标项目已有 `state/verify.md` 的项目检查命令与任何自定义规则；旧 `state/open-issues.md` 的未解决项合并保留（已解决项按需标注并可归档），不得丢弃。
    - 复制 1.0.0 的命令模板（`.opencode/commands/`）、`AGENTS.md` 通用章节、`opencode.json` 的 `compaction`/`permissions`、`ENVIRONMENT_CHECKLIST.md` 与 `.markdownlint-cli2.jsonc`，与目标项目已有内容手工合并。
+   - **复制保护**：先复制/合并活动文件，再放置归档副本；后续复制模板文件时不得覆盖 `.memory/archive/` 下已归档原文（如使用递归复制，先排除 `archive/`）。合并 `ENVIRONMENT_CHECKLIST.md` 时保留目标项目已有的系统检查编号（W/L/M 等），只重写/合并通用 C 系列检查；合并 `doc/ai-development-workflow.md` 时保留项目工具链/环境版本说明（Go/fnm/OS 等），不要把通用指南整文件覆盖项目定制。大型项目可将 `AGENTS.md` 记忆章节压缩为摘要+指向 `.memory/README.md`（精简版片段见模板工作流指南），避免既有的长 `AGENTS.md` 再膨胀。
 3. **迁移旧记忆文件**（建议逐个手工移动/重命名，旧内容进入新结构并更新索引，不要静默丢失；**`last_verified` 保留原记录日期或标 `needs_review`，禁止刷成迁移当天**）：
-   - `decisions/NNNN-slug.md` → `decisions/YYYY/MM/YYYYMMDD-<slug>.md`；按新模板补必填 `id`（建议 `YYYYMMDD-<slug>`）、`date`、`title`、`status`（历史已接受用 `accepted`）、`scope`、`last_verified`（原日期或 `needs_review`）、`reopen_when`、`cues`、`refs` 等元数据；旧编号保留在正文/refs 中便于追溯。
+   - `decisions/NNNN-slug.md` → `decisions/YYYY/MM/YYYYMMDD-<slug>.md`；按新模板补必填 `id`（建议 `YYYYMMDD-<slug>`）、`date`、`title`、`status`（历史已接受用 `accepted`）、`scope`、`last_verified`（原日期或 `needs_review`）、`reopen_when`、`cues`、`refs` 等元数据；旧编号保留在正文/refs 中便于追溯。若原决策有多个日期（初版 + 补充），路径/frontmatter 的 `date` 取旧索引或最后更新日期，并在正文/refs 保留所有原始日期说明，不丢弃初版日期。
    - `devlog/YYYY-MM-DD.md` → 按主题拆分为 `devlog/YYYY/MM/YYYYMMDD-<slug>.md`（单主题单文件），补 `date`/`title`/`status`（`active`）/`last_verified`（原日期，无法确认标 `needs_review`）/`task`/`cues`/`refs`；内容保持原意，可标注迁移来源。
-   - `handoffs/YYYY-MM-DD-<slug>.md` → `handoffs/YYYY/MM/YYYYMMDD-<slug>.md`，补必填 `status`（历史交接可标 `done`/`superseded`）、`date`、`task`、`branch`、`worktree`（可选）、`head`、`refs`，并与 `state/current.md` 的当前焦点指针一致。
+     - **标题/格式**：`title` 放在 frontmatter 作为标题（Markdown lint 的 `MD025` 会把 frontmatter title 计为 H1）；**不要再在正文添加同名的 `# H1`**，可保留原 `##` 小标题或直接从正文开始。`refs` 保留原按日路径 `devlog/YYYY-MM-DD.md` 作为追溯来源；拆分后用脚本或抽查确认每个原 `##` 正文片段完整出现在新文件中，不丢段落/数字/commit。
+   - `handoffs/YYYY-MM-DD-<slug>.md` → `handoffs/YYYY/MM/YYYYMMDD-<slug>.md`，补必填 `status`、`date`、`task`、`branch`、`worktree`（可选）、`head`、`refs`，并与 `state/current.md` 的当前焦点指针一致。
+     - **状态与 `head`**：结合 `git log`、后续提交/文档判断历史 handoff 是否已完成/被取代（`done`/`superseded`），仍待继续才用 `active`；`head` 保留该交接记录时的原始 HEAD（不要改成升级时 HEAD），并在正文/迁移说明写明判断依据。
    - `state/current.md`：合并保留「项目现状」；旧版「已完成」内容移入 devlog 或归档，旧版「已知漂移」移入 `open-issues.md` 或归档；旧版「当前工作/下一步」如仍有效则转为活动 handoff/新 `current.md` 的当前焦点（或保留在交接文档），旧内容不要丢失。
    - `index.md`：按 1.0.0 重新整理为当前状态入口 + 决策表 + 活动 handoff 表（含 task/现场）；历史项可按归档规则处理并登记 `archive/INDEX.md`。
-4. **保留与去重**：旧 `state/verify.md` 只保留检查命令/链接；旧决策/日志/交接的重复历史可保留在归档或原路径并在 `index.md`/归档索引登记，不静默删除；事故/规则如需新增按 1.0.0 模板补记；重命名/移动后扫描 `.memory/` 与相关文档中指向旧路径的引用并更新（原路径可保留在 `refs`/正文说明）。
+4. **保留与去重**：旧 `state/verify.md` 只保留检查命令/链接；旧决策/日志/交接的重复历史可保留在归档或原路径并在 `index.md`/归档索引登记，不静默删除；事故/规则如需新增按 1.0.0 模板补记；重命名/移动后扫描 **`.memory/`、`AGENTS.md`、`README.md`、`doc/`** 中指向旧 `decisions/NNNN-*` / 旧扁平 devlog/handoff 的引用并更新（旧路径只允许保留在 `refs`、归档原文或迁移说明中，不作为活动链接；扫描时区分这些位置，避免误报）。
+   - 归档旧原型原文后核对与升级前快照一致（如 `git diff`/哈希比对），防止后续模板复制误覆盖归档副本。
 5. **验证与写入版本**：运行 `/memory-audit` 检查结构、链接、索引、版本标记与跨文件引用；人工审查新旧记忆对照；将迁移记录写为一条决策或 devlog；确认通过后再创建 `.memory/VERSION`，写入 `memory_schema: 1.0.0` / `template_release: 1.0.0`（不在迁移前提前写入）。
 
 ## 5. `/memory-audit` 版本检查
@@ -70,6 +74,9 @@ template_release: 1.0.0
 - `memory_schema` 主版本不在当前支持范围（非 1.x）或与目录结构明显不符（声明 1.x 但缺少关键结构）：先按对应版本的升级/迁移文档处理；遇到未知 major 停止并询问；
 - 若模板仓库同时存在根 `.memory/VERSION` 与 `template/.memory/VERSION`，两者应一致；
 - 不得自动修改版本号或自动迁移历史记忆，需用户确认。
+- 行数/预算检查统一按**非空行**计数（忽略空行，可用 `rg -c '\S' <文件>` 统计）；大型项目已有的 `AGENTS.md` 可能接近或超过 200 非空行，优先保持精简/摘要化，而不是为满足预算删除不变量。
+
+归档说明：归档原文按设计保留原样，移动到 `archive/` 后其中的相对 Markdown 链接可能失效；**不要为了修链接改写归档原文**，链接检查可排除 `archive/` 并把它当作预期例外，检索/溯源使用 `archive/INDEX.md` 与 `rg --hidden --no-ignore`。
 
 ## 6. 发布维护者清单（模板仓库）
 
