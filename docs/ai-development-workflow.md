@@ -1,0 +1,499 @@
+# AI 开发工作流：OpenCode + 手动记忆管理
+
+本文面向在项目仓库里使用 AI 编码代理（当前配置为 OpenCode V2）的人类开发者，说明怎样把「AI 协作开发」和「手动记忆管理」配合起来，让长任务可以跨会话稳定继续，同时不触碰项目的关键约束。
+
+> 约定：本文是**人类操作指南**；agent 必须遵守的硬性约束在仓库根目录 [`AGENTS.md`](../AGENTS.md)；项目权威顺序见本文「文档与事实来源」。
+
+## 1. 设计思路
+
+本项目使用两层上下文管理，而不是依赖 OpenCode 的自动 compaction：
+
+| 层 | 载体 | 生命周期 |
+|---|---|---|
+| 仓库内长期记忆 | `.memory/`（决策、开发日志、事故记录、交接文档、状态快照） | 跨会话、跨分支、可审查、随 git 提交 |
+| 会话内上下文 | OpenCode 当前会话消息 | 只存在于当前会话，结束或新开会话后清空 |
+
+项目配置 `opencode.json`（或 `opencode.jsonc`；若存在 `.opencode/opencode.json(c)` 则后者优先级更高）中已设置：
+
+```json
+{
+  "$schema": "https://opencode.ai/config.json",
+  "compaction": { "auto": false },
+  "permissions": [
+    { "action": "shell", "resource": "git push *", "effect": "deny" }
+  ]
+}
+```
+
+这意味着：
+
+- OpenCode 不会在上下文接近上限时自动把会话改写成有损摘要，也不会在 provider 报「请求过长」后自动压缩重试一次；
+- 接近上限时按写入权限等级固化：用户显式 `/recap`，或在 L2/L3 下由 agent 在触发点自动生成交接文档，把关键结论写入 `.memory/handoffs/`，再新开会话用 `/resume` 或 `@` 交接文档恢复；
+- 手动 compaction（`opencode api post /api/session/<session_id>/compact --data '{}'`；本机命令名可能是 `opencode-cli`）仍然可用，作为应急手段，但**不会**写入 `.memory/`，不能替代 `/recap`；
+- 项目级 `permissions` 拒绝 `git push`（OpenCode V2 配置），由工具层兜底，而不只依赖提示词约束。
+
+**可配置写入权限（默认 L2）**：完全依赖用户自觉执行命令会让记忆管理被人遗忘；完全交给 AI 又可能让防御性模型写入噪音。因此输出由用户在适配/初始化时选择**单一写入权限等级**（`L0`–`L3`，写在 `AGENTS.md`「记忆写入权限」，完整定义见 `.memory/README.md`）：用户显式 `/remember`、`/checkpoint`、`/recap` 在任何等级下始终有效，用户当前会话的明确禁止/降级优先于项目等级。默认 `L2 低风险自动`：AI 可在触发点自动写入 `state/current.md`、`state/open-issues.md`、`state/pending.md`（待确认草稿）、有已验证结论的 `devlog/` 与 `handoffs/`；`decisions/`、`incidents/`、`rules.md` 的正式条目仍需用户确认或显式命令。所有等级共同硬边界：不自动 commit/push、不删除改写历史、不写密钥、不写推测或无关细节、无实质新增不写、来源标签不得洗白、自动写入后汇报。
+
+**禁用自动压缩的代价与兜底**：需要在上下文将满前固化记忆，否则新会话会从旧状态起步；长任务/排障中可能来不及 `/recap`。在 L2/L3 下 agent 可在上下文临近/会话结束/任务切换等触发点自动 `recap` 固化交接；L0/L1 仍依赖用户触发或确认；任何等级都可用 `/checkpoint` 保存当前焦点，或新会话从 `git status`/`git diff` + `state/current.md` 重建现场后再补记。
+
+核心原则：把「值得留下的事实」显式写入仓库，损失可控；不把项目知识托付给不可见、不可审查的会话摘要。为什么这样做的完整理由见 [`.memory/README.md`](../.memory/README.md)。
+
+## 2. 快速开始
+
+仓库已包含全部配置，克隆后无需额外设置：
+
+```text
+opencode.json（或 opencode.jsonc / .opencode/opencode.json(c)） 项目级 OpenCode 配置（禁用自动 compaction、拒绝 git push）
+.opencode/commands/*.md            项目命令（/recap、/resume、/remember、/checkpoint、/memory-audit、/commit）
+.memory/                           agent 记忆（随仓库提交）
+AGENTS.md                          agent 的项目指南与项目不变量
+docs/ai-development-workflow.md     本文件
+ENVIRONMENT_CHECKLIST.md           环境只读检查清单
+```
+
+- OpenCode 会自动加载项目命令，保存 `.opencode/commands/*.md` 后热更新；如未生效可在 TUI 执行 `/reload`。
+- OpenCode 会自动发现并加载根目录 `AGENTS.md`；不要把它再列进 `opencode.json` 的 `instructions`（会重复上下文），也不要复制到 agent 的 `system`（会替换基础提示词）。
+- **项目配置位置与优先级**：项目配置可放在根目录 `opencode.json(c)` 或 `.opencode/opencode.json(c)`；`.opencode/` 下的配置覆盖根目录同名配置。目标项目已有配置时只合并 `compaction` 与 `permissions` 字段，不要覆盖其他设置；若 `.opencode/opencode.json(c)` 存在，应优先在那里合并。
+- **命令名因安装方式而异**：可能是 `opencode` 或 `opencode-cli`。请按实际在 PATH 中的命令名替换本文示例。
+- `.memory/` **应当随代码一起提交**，不要加入 `.gitignore`；它记录决策依据、事故证据与交接状态，和项目文档同属项目资产。
+- 切换环境后把根目录 [`ENVIRONMENT_CHECKLIST.md`](../ENVIRONMENT_CHECKLIST.md) 交给 agent 做只读检查（按操作系统章节 + 通用检查，只报告 `PASS/FAIL/INFO`，不自动修复）。
+- **检查写入权限等级**：`AGENTS.md`「记忆写入权限」当前默认 `L2`；该等级应由用户亲自选择/修改，不要默认接受更高 AI 主动权（例如 `L3`）。
+- **隐藏目录提醒**：`.memory/` 与 `.opencode/` 以点开头，是隐藏目录。shell 中 `rg pattern` 默认不会搜索它们，且 `rg --hidden` 仍受 `.gitignore`/`.git/info/exclude` 影响；推荐 `rg --hidden --no-ignore -n "关键字" .memory` 或显式指定路径。PowerShell 列目录需要 `Get-ChildItem -Force`；部分工具/内置 glob 默认也忽略隐藏路径。不要因为普通搜索或列目录没看到就认为记忆/命令不存在。详见第 10.4 节。
+- `.memory/` 与 `opencode.json` 不参与项目构建和发布脚本。
+
+## 3. 目录与记忆职责
+
+日期类记忆统一采用 `YYYY/MM/YYYYMMDD-<slug>.md` 分片（本地日期，`slug` 为简短小写英文 kebab-case），避免超大型项目长期积累后单目录过大；各分类的 `TEMPLATE.md` 留在分类根目录。
+
+```text
+.memory/
+├── README.md         写入权限等级、写入决策门、读取预算、信任层级、任务模型、禁用自动压缩的原因
+├── index.md          导航：当前状态入口 + 决策表 + 活动交接表（非事实源）
+├── rules.md          经验规则与死路（顶部索引冷启动读取，详情按需；失效条目不删除）
+├── decisions/        决策记录（ADR 风格，YYYY/MM/YYYYMMDD-<slug>.md；被推翻时标 superseded）
+│   └── TEMPLATE.md   决策模板
+├── devlog/           开发日志（单主题单文件，带 title 摘要元数据；不在 index 逐条登记）
+│   └── TEMPLATE.md   开发日志与排障证据模板
+├── incidents/        事故/故障案件记录（独立证据链，达到标准才创建）
+│   ├── README.md     事故边界、状态与维护约定
+│   └── TEMPLATE.md   事故模板
+├── handoffs/         会话交接文档（由 /recap 生成；同一 (task, branch, worktree) 现场最新 active 交接 = 该现场任务状态）
+│   ├── README.md     交接文档规范与任务模型
+│   └── TEMPLATE.md   交接文档模板
+├── archive/          Cold 归档（保留历史原文，不删除；经 archive/INDEX.md 发现）
+│   ├── README.md     归档条件与操作约定
+│   └── INDEX.md      归档索引（冷启动不读）
+└── state/
+    ├── current.md    项目现状 + 当前焦点指针（会被覆写，不复制任务细节）
+    ├── verify.md     工作流检查清单 + AGENTS.md 不变量链接与检查命令
+    ├── open-issues.md 未决问题与已知文档/脚本漂移
+    └── pending.md    待确认记忆草稿（L2 自动捕获的候选；不等于事实）
+```
+
+各文件写什么：
+
+- **rules.md**：精选的可复用规则、踩坑与死路，不是流水账。顶部索引表（`ID | 触发条件/症状 | 摘要 | 范围 | 状态 | 最后验证 | 高风险`，冷启动只读本节）与详情条目（`R-YYYYMMDD-<slug>`，含状态（`active`/`needs_review`/`invalidated`/`superseded`）、范围、触发症状、规则事实、证据标签、最后验证、必填 `reopen_when`、`cues`，可选 `error_signature`/`env_snapshot`/失效说明）；失效或被取代时保留历史、不删除（可经用户确认归档原文并留追溯指针）；写入需过写入决策门与复发门槛。
+- **decisions/**：难以逆转的技术选择，按 `decisions/TEMPLATE.md` 新建 `YYYY/MM/YYYYMMDD-<slug>.md`，写清背景、决策、被否决方案、适用范围与例外、影响范围与证据（文件/commit/文档章节，含 `scope`/`last_verified`/`reopen_when`/`cues`/`refs` 与来源标签；`status` 支持 `accepted`/`needs_review`/`superseded`）。短小精悍，不复制大段设计文档，用链接引用。被推翻时更新旧文件 `status: superseded` + `superseded-by`，不删除旧决策。
+- **devlog/**：**单主题单文件**，路径 `devlog/YYYY/MM/YYYYMMDD-<slug>.md`。frontmatter 至少包含 `date`、`title`（一句话摘要）、`status`（`active`/`superseded`）、`last_verified`，可选 `task`、`cues`、`refs`（至少含涉及文件路径）；目录列表可见日期与 slug，`rg --hidden --no-ignore -n '^title:' .memory/devlog` 可列出全部摘要。不按 commit 抄写 `git log`，不覆写已有文件（冲突加 `-2` 等后缀）。
+- **incidents/**：需要独立证据链的故障案件，路径 `incidents/YYYY/MM/YYYYMMDD-<slug>.md`；frontmatter 含 `status`/`severity`/`opened`/`closed`/`scope`/`task`/`last_verified`/`cues`/`refs` 与可选 `error_signature`/`reopen_when`；正文区分临时止血（workaround）与根治修复，证据切片自包含且脱敏；边界与结构见下文「事故记录」与 `incidents/README.md`。
+- **handoffs/**：由 `/recap` 生成的会话交接，路径 `handoffs/YYYY/MM/YYYYMMDD-<slug>.md`；**同一 `(task, branch, worktree)` 现场最新一份 `status: active` 的交接就是该现场任务的当前状态**；状态支持 `active`/`superseded`/`done`/`abandoned`。命名、frontmatter、生命周期与格式见第 6 节与 `handoffs/TEMPLATE.md`。
+- **state/current.md**：项目级状态入口，包含顶部最近更新日期、「项目现状」和「当前焦点」指针（task、活动交接路径、一句话摘要）；不复制任务细节、不重复 devlog/open-issues。
+- **state/verify.md**：工作流检查清单、`AGENTS.md` 不变量链接与最小检查命令；不重复维护不变量全文。冲突时以 `AGENTS.md` 和项目权威文档/测试为准。
+- **state/open-issues.md**：只保留未解决条目（预算 ≤60 行）；尚未解决的问题、已知文档/脚本漂移；解决后标注 `已解决（commit/日期）`，可由 `/memory-audit` 列为归档候选，经用户确认移入 `.memory/archive/open-issues/` 并登记归档索引（原文不删除）。
+- **index.md**：仅导航活动决策与活动交接；`state/` 为当前快照，`devlog/` 与 `incidents/` 按约定命名/检索，不逐条登记；Cold 归档见 `archive/INDEX.md`（冷启动不读）。
+- **state/pending.md**：L2/L3 自动捕获但未确认的候选决策/规则/事故/未决项，`proposal_status: pending` 与独立 `evidence_source` 分开，条目含 `<type>`、创建日期、范围/条件、证据、建议落点；不等于事实、不得直接作为权威引用；用户确认后经 `/remember` 或 `/recap` 提升（保留原 evidence_source，标 `[x] 已提升 → <路径>（确认人/日期）` 留痕）；预算 ≤60 行，超限/积压提醒用户批量处理或归档到 `archive/pending/`，不得静默删除；L0/L1 不自动写 pending。
+- **archive/**：Cold 层历史原文（被取代/失效规则与决策、完成/被取代 handoff、关闭事故、低频历史 devlog 等）；归档必须经用户明确确认，移动后登记 `archive/INDEX.md` 并更新活动索引与 `superseded` 链；**不删除原文**，仍可被 `rg --hidden --no-ignore` 检索。
+
+### 记忆写入权限等级（L0–L3）
+
+当前项目等级写在 `AGENTS.md`「记忆写入权限」，默认 **L2**，可在适配/初始化时由用户亲自调整。优先级：**用户当前会话中的明确指令/禁止 > 本项目等级 > AI 默认行为**；用户显式 `/remember`、`/checkpoint`、`/recap` 在任何等级下始终有效。
+
+| 等级 | AI 主动性 | AI 可写范围 / 动作 |
+|---|---|---|
+| `L0 严格手动` | 只提醒/建议，不写 | 无；只有用户显式命令才写 |
+| `L1 确认后写入` | 在触发点提议「目标文件 + 拟写摘要」，用户自然语言确认（如「写入」「保存」）后写入，无需 slash 命令；未确认不写 | 确认后的全部类型按写入路由执行 |
+| `L2 低风险自动（默认）` | 在触发点自动写入常规、可验证记忆与待确认草稿并汇报 | `state/current.md`、`state/open-issues.md`、`state/pending.md`（草稿）、有已验证结论的 `devlog/`、`handoffs/`（等效 `/recap`）；`decisions/`、`incidents/`、`rules.md` 的正式条目仍需用户确认或显式命令（未确认候选写 `state/pending.md`） |
+| `L3 全面主动` | 在触发点自动按路由写入全部类型并汇报 | 全部：`devlog/`、`decisions/`、`handoffs/`、`incidents/`、`rules.md`、`state/open-issues.md`、`state/current.md`、`state/pending.md` |
+
+所有等级共同硬边界：不自动 `git commit`/`git push`（提交仍需 `/commit`）；不删除/改写历史记忆；不新建未达到标准的事故；不写密钥/凭据/大段日志；只写有长期价值的结论、决策、验证证据、可复用踩坑或事故案件，不写推测、过程性防御分析、流水账或无关细节；无实质新增不写；自动写入后简短汇报。触发点：上下文约 70%–80%/会话结束、任务完成或切换、排除高概率假设、破坏性/长耗时命令前、连续 3–5 条命令无新进展、发现值得留存的决策或异常提示。
+
+### 写入决策门、来源标签与复发门槛
+
+写任何持久记忆前（无论用户触发、L2/L3 自动，还是人工编辑）都先过「写入决策门」（完整表见 `.memory/README.md`）：①未来 agent 会因此改变什么行为？②适用条件与范围是什么（何时不适用）？③证据/来源是什么？④已有权威记录在哪里（先查重，优先更新或 `supersede`，同一结论只保留一个权威落点）？没有长期价值、重复、或可由 Git/代码直接推导的内容不写。
+
+- **来源标签**：证据/结论标注 `[stated]`（用户明确说）、`[observed]`（工具/代码/日志/测试观察）、`[inferred]`（推断）、`[suggested]`（未确认建议）；不要把推断写成事实；**不得把 `[inferred]`/`[suggested]` 洗白为 `[observed]`/`[stated]`，pending 草稿不得直接作为权威引用**。
+- **复发门槛**：`[inferred]` 经验要成为长期规则/决策，需 3+ 独立信号且跨 2+ 会话，或用户明确确认；不足时留在 devlog/未决问题或临时备注。
+- **失败教训**写成可复核的事实数据（“当 X 发生时，Y 曾失败 / Z 曾修复过，条件为 …”），不要写成无条件命令。
+- **冲突处理**：不按“谁更新”决定；先比较范围、证据和例外。未验证矛盾保留已接受规则、报告并询问后再改权威记录；永久替换用 `supersedes`/`superseded-by` 双向链接并保留历史。
+- **未确认候选**：决策/规则/事故等未确认内容写入 `state/pending.md`（`<type>` decision/rule/incident/open-issue + `proposal_status: pending` + 独立 `evidence_source` + 创建日期/范围/证据/建议落点）；确认后由 `/remember`/`/recap` 提升并保留原来源标签、标 `[x] 已提升 → <路径>（确认人/日期）` 留痕；L0/L1 不自动写 pending。
+
+### 经验规则与死路（rules.md）
+
+`rules.md` 是精选防坑表而非流水账：顶部索引表冷启动只读（`ID | 触发条件/症状 | 摘要 | 范围 | 状态 | 最后验证 | 高风险`，≤50 行），详情条目为 `### R-YYYYMMDD-<slug>：<标题>`，必须包含 `状态`（`active`/`needs_review`/`invalidated`/`superseded`）、`范围`、`触发/症状`、`规则/事实`、`证据`（含来源标签）、`最后验证`、必填 `reopen_when`，可选 `cues`、`error_signature`、`env_snapshot`、`失效/取代说明`。失效/取代条目保留历史不删除（可经用户确认归档原文并留追溯指针）；`[inferred]` 条目需复发门槛；L2 下正式新增/修改需用户确认或显式 `/remember`（自动候选写 `state/pending.md`）；修改文件前先按路径/症状检索相关条目。
+
+### 渐进式读取、信任层级与预算
+
+**冷启动读取顺序**：只读 `state/current.md`、`state/verify.md`、`state/open-issues.md`、`state/pending.md` 未处理摘要（不得当作事实，相关任务才展开）、`index.md` 与 `rules.md` 顶部索引表；有交接时用 `/resume` 或 `@` 读取；**不要默认加载整个 `.memory/` 或 `.memory/archive/`**。需要背景时用 `index.md`、`cues` frontmatter 或 `rg --hidden --no-ignore` 定位，每次最多加载 1–3 条相关详情（复杂调查可按 scope 适度放宽）并注明来源文件；Cold 归档只按需查 `archive/INDEX.md` 或 `rg .memory/archive`，命中 `archive/` 或 `invalidated`/`superseded` 条目只作历史参考。修改文件/目录前，先检索记忆中引用该路径的规则/决策/事故（`rg --hidden --no-ignore -n "<路径>" .memory`），`refs` 应包含涉及的项目内文件路径。
+
+**冷热分层**：Hot（冷启动必读）= `AGENTS.md` 不变量、`state/current.md`、`state/verify.md`、`state/open-issues.md`、`state/pending.md` 未处理摘要、`index.md`、`rules.md` 顶部索引、活动 handoff 指针；Warm（按需加载）= `decisions/` 详情、`rules.md` 详情、仍被任务引用的近期 devlog、active incidents、任务交接；Cold/Archive（显式检索）= `.memory/archive/` 中失效/被取代规则与决策、完成/被取代 handoff、关闭事故、无活跃引用的历史 devlog、已解决 open-issues、已处理 pending、归档失效规则原文。`YYYY/MM` 只是物理分片，冷热按有效性与引用关系判定；归档由用户确认后执行并登记 `archive/INDEX.md`，不删除原文，活动记忆不得留断链。
+
+**信任层级**：`AGENTS.md` 人工确认的不变量为操作权威；`decisions/`、`rules.md` 在 `status: accepted/active` 且有 scope/evidence 且环境仍匹配时范围内可信；`status: needs_review` 的规则/决策不得直接作为现行约束，先按 `reopen_when`/证据复核并标注「需复验」；`devlog/`、`incidents/` 是证据记录（以代码/测试/日志复核为准）；`state/current.md`、`handoffs/`、`open-issues.md` 是低信任工作快照（需 git/代码/测试现场核对，旧验证标「需复验」）；`state/pending.md` 是未确认草稿，最低信任、不得作为事实引用；`index.md`、`archive/INDEX.md` 仅导航，索引与文件冲突时索引视为错误；`archive/` 或 `invalidated`/`superseded` 条目只作历史参考。**证据优先序**：现行代码/测试/权威规格 > `[observed]` > `[stated]`（与观察矛盾需说明/询问） > `[inferred]` > `[suggested]`/pending；不是“新旧”顺序。
+
+**大小预算**（软上限，超出时重组/拆分/归档而不是停止写入；仅作预警信号，不是删除历史配额）：`AGENTS.md` ≤200 行、`state/current.md` ≤40 行、`state/verify.md` ≤80 行、`state/open-issues.md`/`state/pending.md` ≤60 行、`index.md`/`archive/INDEX.md` ≤200 行、`rules.md` 顶部索引 ≤50 行、单份 handoff ≤150 行。
+
+### 事故记录（incidents/）的边界
+
+**debug 是一种排查活动，不自动等于 incident**。满足以下任一条件才新建 incident（按写入权限等级：L0/L1 需用户显式触发或确认，L2 需用户确认或显式命令，L3 满足标准时 agent 可自动创建/更新并汇报；L0–L2 下 agent 只建议）：
+
+- 线上故障、发布故障或用户可感知的功能失效；
+- 数据丢失/损坏、安全问题或兼容性事故；
+- 跨多个会话或多轮排查仍无根因，需要保留完整证据链；
+- 需要正式复盘、根因记录或预防措施。
+
+普通短平快排查：不建 incident，只在 devlog 的「排障证据」、rules.md（可复用死路/规则）或 handoff 中记录最小证据切片。incident frontmatter 使用 `id`/`title`/`status`（`investigating`/`mitigated`/`resolved`/`closed`）/`severity`/`opened`/`closed`/`scope`/`task`/`last_verified`/`cues`/`refs` 及可选 `error_signature`/`reopen_when`；正文包含症状与影响、环境指纹、复现与最小证据（含来源标签、自包含切片）、追加式时间线、假设与实验、已排除方案、根因、**临时止血（workaround）与根治修复分别记录**、预防/后续。查询活动案件：`rg --hidden --no-ignore -n '^status: (investigating|mitigated)' .memory/incidents`。
+
+禁止写入：密钥、token、私钥、真实凭据、带查询参数的敏感 URL、大段日志或完整代码、Git/代码可直接推导的事实（目录结构/命令等以代码与权威文档为准）。排障/复现允许保留脱敏的**最小证据切片**：复现命令、退出码、关键报错首行/栈帧（≤20 行且已脱敏）、原始日志路径（原始日志放临时目录，不提交）、当前假设、已排除方案与依据。默认不写推测、过程性防御分析或每步流水账；证据/结论标注来源标签 `[stated]`/`[observed]`/`[inferred]`/`[suggested]`，不把推断写成事实。
+
+## 4. 命令参考
+
+命令定义在 `.opencode/commands/*.md`，项目级自动生效。每条命令都是一段提交给当前会话 agent 的提示模板：跨命令的提交/记忆约定固定在 `AGENTS.md`，高频命令（`/commit`、`/remember`、`/checkpoint`）只保留触发句与特定步骤，避免多次调用重复长提示词；低频且流程特有的 `/recap`、`/resume`、`/memory-audit` 保留命令内步骤。用户显式触发始终有效；在 L2/L3 下，agent 也可按 `AGENTS.md`「记忆写入权限」在触发点主动执行对应写入流程（无需用户输入 slash 命令），`/resume` 始终只读汇报。
+
+| 命令 | 作用 | 典型时机 |
+|---|---|---|
+| `/recap [主题或 task]` | 生成本轮会话的交接文档并同步 devlog、decisions/rules、open-issues、state/current、pending、index | 上下文约 70%–80%、任务完成、准备切换任务 |
+| `/resume [路径、task 或主题]` | 按冷启动顺序读取交接文档与状态、核对仓库后**只汇报**；用户确认后再继续 | 新会话第一件事 |
+| `/remember [内容]` | 快速固化一条结论到合适的记忆文件（含规则/事故/pending 草稿/任务收尾） | 做出决策、踩坑、发现未决问题/事故或确认待确认草稿时 |
+| `/checkpoint [备注]` | 轻量进度快照（只覆写 `state/current.md`「当前焦点」） | 长任务中途、大改或高风险操作前 |
+| `/memory-audit [succession]` | 审计记忆库的结构、一致性、过期、重复、任务/pending/归档/预算与泄密；可选继任演练（Project Succession Drill） | 每隔一段时间、记忆混乱或需要验收记忆可继承性时 |
+| `/commit [范围或备注]` | 先探测仓库提交约定，将当前相关改动拆分为原子提交（不 push） | 一次工作完成、准备提交时 |
+
+### `/recap [主题或 task]`
+
+```text
+/recap 某功能修复
+/recap fix-login-timeout
+/recap
+```
+
+- 触发：用户可显式 `/recap`；在 L2/L3 等级下，agent 也可在上下文临近/会话结束/任务切换等触发点自动执行并汇报。
+- 做什么：读取 `state/current.md`、`state/verify.md`、`state/open-issues.md`、`state/pending.md` 未处理摘要、`rules.md` 顶部索引表与相关 active incident，核对 `git status` / `git log`，确定/沿用 `task` slug，按 `handoffs/TEMPLATE.md` 在 `.memory/handoffs/YYYY/MM/YYYYMMDD-<slug>.md` 写出自包含交接文档（不覆写已有文件，冲突加 `-2` 等后缀；仅同一 `(task, branch, worktree)` 现场的旧 active 交接标 `status: superseded` + `superseded-by`，确保每个现场只有一份 active），如有新的已验证结论则新建单主题 devlog（不凑数；`date`/`title`/`status`/`last_verified`/`task`/`cues`/`refs`），L2 下把未确认的决策/规则/事故候选按 `state/pending.md` 格式写入（`<type>`、`proposal_status: pending`、独立 `evidence_source`、创建日期、范围/证据/建议落点；不丢失也不直接提升），L3 下按模板直接更新 decisions/rules/incidents，补未决问题/关联事故；更新 `index.md`（决策表 + 活动交接表含 `(task, 现场)` 列），并更新 `state/current.md`「最近更新」与「当前焦点」指针。不要默认加载整个 `.memory/` 或 `archive/`。
+- 不做：不开始新功能、不重构、不改项目代码/配置/业务文档、不提交 git。
+- 注意：`/recap` 自身需要少量上下文和工具调用，**不要等到 95% 以上再执行**；建议在约 70%–80% 时固化（L0/L1 由用户触发/确认，L2/L3 可由 agent 在触发点自动执行）。主题参数可省略，省略时由 agent 根据当前任务命名或沿用已有 task。不要全文重读 `.memory/README.md`。
+- 建议顺序：代码改动先 `/commit` 提交，再固化交接（用户 `/recap` 或 L2/L3 自动），最后 `/commit` 提交记忆文件。
+- 结束后用户只需要看最后回复里的交接文档路径、task、一行摘要以及新增 `pending.md` 候选（如有），并记下启动提示（如 `/resume .memory/handoffs/YYYY/MM/YYYYMMDD-xxx.md` 或 `/resume <task>`）。
+
+### `/resume [路径、task 或主题]`
+
+```text
+/resume .memory/handoffs/YYYY/MM/YYYYMMDD-xxx.md
+/resume fix-login-timeout
+/resume 关键词
+/resume
+```
+
+- 做什么：按输入选择交接文档（显式路径 / `task` 匹配其 active handoff / 主题匹配活动交接 / 无参数仅在能明确判定唯一最新 `status: active` 交接时使用；忽略 `README.md`/`TEMPLATE.md`，不选 `status: superseded`/`done`/`abandoned`；有多个活动交接时列出候选询问）；按冷启动顺序读取交接、`state/current.md`、`state/verify.md`、`state/open-issues.md`、`state/pending.md`、`index.md`、`rules.md` 顶部索引表、重载清单文件及关联 active incident（详情按需，最多 1–3 条、复杂调查可适度放宽，并注明来源；不默认加载整个 `.memory/` 或 `archive/`；Cold 归档按需查 `archive/INDEX.md` 或 `rg .memory/archive`；pending 草稿不得当作事实）；修改文件前按路径检索记忆（`rg --hidden --no-ignore -n "<路径>" .memory`）。用 `git status --short --branch` 与最近 `git log --oneline` 核对现状。区分交接后被后续正常提交推进（预期）与真实分叉/未提交/丢失改动；HEAD 或依赖已变化时旧验证标「需复验」。排障/事故任务还需核对运行态（依赖版本、服务、端口、环境变量名称、临时文件等，不打印敏感值）并对照 incident 的环境指纹/时间线/未决假设。
+- 行为：**默认只读汇报并停止**，列出 task、目标、已验证状态（含需复验项）、关键约束、未决问题/关联事故、差异与下一步；只有用户明确要求继续/执行，且仓库一致、下一步明确无破坏性时才执行第一步。若发现不一致、阻塞或需要选择，先报告并提问。恢复过程不写 `.memory/`，过期时提醒用户用 `/recap`/`/remember`/`/checkpoint`。
+- 也可以在新会话里直接用 `@` 附加交接文档（见第 6 节），不经过 `/resume`。
+
+### `/remember [内容]`
+
+```text
+/remember 选择某方案，因为另一方案会破坏兼容性
+/remember 发现某模块缺少边界测试
+```
+
+- 触发：用户可显式 `/remember`；在 L2 等级下 agent 可自动写入 `devlog/`（有已验证结论时）、`state/open-issues.md`、`state/current.md`，`decisions/`/`incidents/`/`rules.md`（新增/修改）需用户确认或显式命令；L3 下可按路由自动写入全部类型。
+- 无参数时会从当前会话提取尚未记录的要点。
+- 写入前先过「写入决策门」（未来会改变什么行为 / 适用范围与例外 / 证据与来源标签 / 已有权威记录）；只在有长期价值且无重复时写入；同一结论只保留一个权威落点。
+- 按内容类型分派：技术决策 → 按 `decisions/TEMPLATE.md` 新建 `decisions/YYYY/MM/YYYYMMDD-<slug>.md`（`scope`/`last_verified`/`reopen_when`/`cues`/`refs` 路径/来源标签，`status` accepted/needs_review/superseded）并更新 `index.md` 决策表；可复用规则/死路 → 更新 `rules.md` 顶部索引与详情（`R-YYYYMMDD-<slug>`，含状态/范围/证据标签/最后验证/必填 reopen_when/cues，可选 error_signature/env_snapshot；`[inferred]` 需复发门槛）；已验证进度/修复/坑/验证证据 → 新建单主题 `devlog/YYYY/MM/YYYYMMDD-<slug>.md`（`date`/`title`/`status`/`last_verified`/`task`/`cues`/`refs` 路径，可附脱敏、自包含最小证据切片）；事故案件（仅达到 `incidents/README.md` 标准）→ `incidents/YYYY/MM/YYYYMMDD-<slug>.md`（区分临时止血与根治）；未决问题/漂移 → `state/open-issues.md`；未确认候选 → `state/pending.md`（`<type>` + `proposal_status: pending` + 独立 `evidence_source` + 创建日期/范围/证据/建议落点；确认提升保留来源标签并标 `[x] 已提升 → <路径>（确认人/日期）`）；方向/焦点变化 → 覆写 `state/current.md`「当前焦点」；任务完成/放弃（用户确认）→ handoff 标 `done`/`abandoned`、移出活动表、刷新当前焦点；`reopen_when` 触发/证据过期 → 标 `needs_review` 复核。一条内容可能涉及多处，但不会重复全文。
+- 只写事实，不确定的标「待验证」；冲突不按新旧决定，先比较范围/证据/例外，未验证矛盾报告并询问；不得洗白来源标签；无实质新增不写；自动写入后汇报。
+
+### `/checkpoint [备注]`
+
+```text
+/checkpoint 正在补齐某模块的校验，下一步补单测
+```
+
+- 触发：用户可显式 `/checkpoint`；在 L2/L3 下 agent 也可在触发点自动执行并汇报。
+- 只覆写 `state/current.md` 的「最近更新」与「当前焦点」（task、活动交接指针、一句话摘要），不写 devlog、不生成交接文档、不展开长篇；如出现正式决策、事故案件、可复用规则或新的未决问题，在 L2 下提醒用 `/remember`（L3 可按路由自动写入）。
+- 适合在长任务中途或运行大改/长时间测试前保存当前焦点，防止会话意外中断或上下文不足；详细结论仍由 `/recap`/`/remember` 持久化。
+
+### `/memory-audit`
+
+```text
+/memory-audit
+```
+
+- 检查：目录与模板完整性、`AGENTS.md`「记忆写入权限」当前等级为合法 `L0`–`L3` 且与 `.memory/README.md` 一致、`YYYY/MM/YYYYMMDD-<slug>.md` 分片命名、决策与活动交接在 `index.md` 的登记与断链、handoff 状态枚举（`active`/`superseded`/`done`/`abandoned`）/`branch`/`worktree`/每个 `(task, branch, worktree)` 现场最多一个 active/`done`/`abandoned` 移出活动表、decision/incident frontmatter 状态（含 `needs_review`）与查重、`state/current.md`「当前焦点」指针有效性、devlog 单主题与 `title`/`status`/`last_verified`/`cues` 元数据且 `refs` 含路径、`rules.md` 索引（含状态/最后验证）与详情同步/ID 唯一/必要字段（含 needs_review、必填 reopen_when）/失效保留/来源标签与复发门槛/可选 error_signature/env_snapshot、`state/pending.md` 结构/`proposal_status`/`evidence_source`/创建日期/过期/重复/被误当事实/确认痕迹、`archive/README.md`/`archive/INDEX.md` 存在且归档原文保留/索引可发现/`superseded` 链终点可达/活动索引已移除/无旧路径断链/已解决 open-issues 与已处理 pending 可归档、未标注的 `[inferred]`/`[suggested]` 与来源标签洗白、冲突记忆按证据优先序比较、引用路径是否存在及 `git log`/锁文件/依赖变更后是否可能过期（对比 `last_verified`）、`open-issues` 与 git/最新日志是否矛盾且 ≤60 行、active incident 关联与止血/根治区分、大小预算（`AGENTS.md` ≤200 行、`state/current.md` ≤40 行、`state/verify.md` ≤80 行、`state/open-issues.md`/`state/pending.md` ≤60 行、`index.md`/`archive/INDEX.md` ≤200 行、`rules.md` 顶部索引 ≤50 行、handoff ≤150 行）、泄密（附 `rg` 正则示例并检查 `git check-ignore -v .memory`）、`state/verify.md` 是否仅保留链接/检查命令并与 `AGENTS.md`/项目权威文档明显偏移。
+- 归档/移动文件或清理 pending 必须经用户确认；可选 `succession`/继任演练阶段按 `.opencode/commands/memory-audit.md` 的 7 问、限时与文件映射输出 PASS/PARTIAL/FAIL、加载量、耗时与缺口。
+- 明显无风险的小问题（断链、索引漏项、过时当前焦点）可直接修；删除/归档/改变结论/改代码会先报告并询问。安全扫描只报告文件与行号，不复述秘密内容。
+
+### `/commit [范围或备注]`
+
+```text
+/commit
+/commit 只提交记忆文档与命令改动
+```
+
+- 规范位置：详细提交规则固定在 `AGENTS.md`「提交规范（`/commit`）」，`.opencode/commands/commit.md` 只保留触发句；这样同一会话多次 `/commit` 不会反复把长提示词写入对话历史、挤占上下文。
+- **提交约定优先级**：先探测当前仓库的既有约定（最近提交历史、提交说明、项目文档），沿用最一致的风格；若仓库没有提交（新仓库）或无法判断，默认使用 **英文 Conventional Commits 类型前缀 + 简体中文主题/正文**（如 `feat(sync): 支持两层校验`、`docs: 新增环境检查清单`）。
+- 做什么：检查 `git status` / `git diff` / 最近提交，按逻辑主题拆分并逐个创建原子提交；默认只提交本次任务相关改动，不使用 `git add -A`，不暂存用户无关改动。
+- 提交前：检查缓存区不含密钥/token/私钥/凭据/构建产物/临时文件；如本次尚未验证，运行项目最小相关检查，失败则停止。
+- 不做：不 `git push`（项目 `opencode.json` 的 `permissions` 已拒绝），不 `--amend`，不 `reset`/`restore`/`checkout`/`rebase`，不使用 `--no-verify` 绕过 hooks；不伪造作者/水印。
+- 结束后报告每个提交的短 hash、主题与未提交剩余改动。
+
+## 5. 推荐的会话工作流
+
+### 5.1 一个主题一个会话
+
+不要把一个会话无限延长到多个不相关主题。一个会话围绕一个可交付主题（一个功能/修复/设计收敛），结束时由用户通过 `/recap` 冻结成果，再为新主题开新会话。
+
+```text
+新会话（主题：xxx）
+  ↓
+上一会话末尾：/recap 固化交接（L0/L1 由用户触发或确认；L2/L3 可由 agent 在触发点自动执行）
+  ↓
+新会话第一条：/resume <交接路径或 task>
+  ↓
+agent 只读汇报状态 → 核对 git/事故 → 用户确认后执行下一步
+  ↓
+开发中：/remember、/checkpoint 按权限等级触发（L0/L1 用户触发/确认；L2/L3 agent 可在触发点自动执行并汇报）
+  ↓
+上下文约 70%–80% 或任务完成：/commit 代码 → 固化交接 → /commit 记忆
+  ↓
+检查交接文档 → 开下一个会话
+```
+
+### 5.2 一次完整流程示例
+
+**会话 A（开始任务）**：
+
+```text
+你：实现某功能的边界校验，并补测试（task: fix-edge-validation）
+（agent 阅读 AGENTS.md、.memory/state 与项目权威文档，开始实现）
+...
+（中间出现值得保留的决策）
+你：/remember 选择方案 A，因为方案 B 会破坏现有调用方的兼容性
+（上下文用到约 75%）
+你：/commit 某功能边界校验
+（验证通过后提交代码改动）
+你：/recap fix-edge-validation
+（agent 写出 .memory/handoffs/YYYY/MM/YYYYMMDD-fix-edge-validation.md，更新 devlog/state/index）
+你：检查交接文档，确认无误后 /commit 记忆文件，关闭会话 A
+```
+
+**会话 B（继续任务）**：
+
+```text
+你：/resume fix-edge-validation
+（agent 读取交接、state、verify、open-issues 与关联事故，核对 git 后先汇报；你确认后它再执行下一步）
+```
+
+或者在新会话中直接把交接文档作为附件：
+
+```text
+@.memory/handoffs/YYYY/MM/YYYYMMDD-fix-edge-validation.md 继续这个主题的开发
+```
+
+> 说明：`.opencode/commands/*.md` 里的模板不会自动展开 `@path`；在输入框用 composer 的 `@` 附件功能附加文件，或者直接给 `/resume` 传路径，都能正确读取交接文档。
+
+### 5.3 什么时候用哪个命令
+
+- 刚做决定/发现坑/需要建事故案件 → 用户 `/remember`
+- 长任务改到一半、要跑久测试/大改前 → 用户 `/checkpoint`
+- 上下文快满、任务完成、要切主题 → 用户 `/recap`
+- 新会话开始 → `/resume <交接路径或 task>`（或 `@` 交接文档）
+- 一次工作完成准备提交 → `/commit`（先探测仓库约定，按主题拆分为原子提交，不 push）
+- 几周后记忆变乱/怀疑过期/合并分支后 → `/memory-audit`
+
+## 6. 交接文档与任务模型
+
+### 6.1 任务模型（单一方案）
+
+- 所有任务使用唯一 `task: <slug>` 标识（简短小写英文 kebab-case，跨会话保持一致）；handoff、devlog、incident 的 frontmatter 都引用同一个 `task`。
+- **每个 `(task, branch, worktree)` 现场最多只有一份 `status: active` 的 handoff，它就是该现场任务的当前状态**。同一现场再次 `/recap` 时，新 handoff 标 `active`，旧 handoff 改为 `status: superseded` + `superseded-by`（不删除）；不同 branch/worktree 可各有 active handoff。
+- handoff 状态枚举：`active` / `superseded` / `done`（任务完成）/ `abandoned`（放弃）；并行分支/worktree 用 `branch`/`worktree` 字段区分，同 task 多 active 合并冲突由用户确认裁决；`done`/`abandoned` 后从活动表移除并成为归档候选。
+- 轻任务只要一份简短 handoff；重任务/并行任务用同结构多份交接（不同 `task` 各自持有 active handoff）。不引入第二套任务状态文件。
+- `state/current.md` 只保留「项目现状」与「当前焦点」指针（task、活动交接路径、一句话摘要）；`index.md` 活动交接表按 `task` 列出全部当前任务。
+- `/resume <task>` 直接选该 `task` 的 active handoff；有多个活动交接且未指定时列表询问。Cold 归档按需通过 `.memory/archive/INDEX.md` 或 `rg .memory/archive` 查找，不参与冷启动。
+
+### 6.2 交接文档规范
+
+路径与命名：
+
+```text
+.memory/handoffs/YYYY/MM/YYYYMMDD-<slug>.md
+```
+
+- `slug` 用简短小写英文 kebab-case，YYYY/MM/YYYYMMDD 用本地日期。
+- **不覆写旧交接**：同名冲突时追加 `-2`、`-3` 等后缀；被取代的旧文件把 frontmatter 标 `status: superseded` 并加 `superseded-by`，不删除。
+- 按 [`TEMPLATE.md`](../.memory/handoffs/TEMPLATE.md) 写 frontmatter：`status`（`active`/`superseded`/`done`/`abandoned`）、`date`、`task`、`branch`、`worktree`（可选）、`head`，可选 `supersedes`、`refs`（至少含涉及的项目内文件路径）。
+- 「合法交接」= 位于 `.memory/handoffs/`、非 `README.md`/`TEMPLATE.md`、`status: active` 的文件。`/resume` 无参数时仅在能明确判定唯一最新活动交接时使用；有多个活动交接或无法判断时列出候选并询问用户。
+- 由 `/recap` 生成，登记到 `.memory/index.md` 的「会话交接（handoffs/）」活动表（被取代/`done`/`abandoned` 的行从活动表移除，文件保留；归档按 `archive/README.md` 用户确认后移入 `archive/handoffs/` 并登记 `archive/INDEX.md`），并更新 `state/current.md` 的「当前焦点」。
+
+内容要求：**自包含、可被下一次会话直接 `@` 阅读，建议不超过 150 行**，包含：
+
+1. 标题、日期、分支/HEAD、未提交状态
+2. 目标：用户要什么、范围与非目标
+3. 当前状态：已完成/进行中/未开始，附证据（文件、commit、测试结果）
+4. 已做决策与影响：链接到 `.memory/decisions/` 与相关项目文档
+5. 改动文件与未提交内容
+6. 验证情况：运行过的命令和结果；未运行的注明；HEAD 变化后标「需复验」
+7. 关联事故/未决问题（如有）：链接到 `.memory/incidents/` 与 `state/open-issues.md`
+8. 未决问题/风险/需要用户确认的点
+9. 下一步：按优先级排序的具体动作
+10. 重载清单：新会话最少要读的文件/文档
+11. 踩坑与不要再尝试的方案（如果有）
+12. 排障证据（如涉及排障/复现）：复现命令、退出码、关键报错切片（≤20 行脱敏）或原始日志路径、当前假设、已排除方案与依据
+
+质量底线：只写事实，不确定的标「待验证」；不写密钥、token、私钥、凭据、大段日志或完整代码；可保留脱敏的最小证据切片与原始日志路径。
+
+## 7. 文档与事实来源（防止 agent 跑偏）
+
+agent 在修改代码前应按项目约定的权威顺序确认事实。通用建议顺序（**项目适配时请在 `AGENTS.md`「文档导航与权威顺序」中补全本项目的具体文档**）：
+
+1. 项目权威规格、接口文档或 schema：结构、行为规则、安全与兼容性边界
+2. `AGENTS.md`：操作约束、硬性边界、项目地图、唯一维护的项目不变量清单
+3. `.memory/state/verify.md`：检查提示与链接（不重复维护不变量全文）
+4. 设计依据与历史背景文档
+
+优先级分两类：
+
+- **行为事实**（代码实际怎么工作、接口/格式规则）：以现行代码、测试与项目权威规格为准；历史设计文档冲突时以当前规格和代码/测试为准；`.memory/` 是开发过程记忆，不能覆盖项目规格。
+- **操作约束**（agent 能/不能做什么）：以 `AGENTS.md` 与项目明确约定为准；`.memory/state/verify.md` 只是速查与检查命令，冲突时以 `AGENTS.md` 与权威文档/测试为准。
+- **记忆信任层级**：按 `.memory/README.md`「信任层级」处理——`AGENTS.md` 人工确认的不变量为操作权威；`decisions/`、`rules.md` 在 scope/evidence 仍匹配时范围内可信；`devlog/`、`incidents/` 是证据记录；`state/current.md`、`handoffs/`、`open-issues.md` 是低信任工作快照（用 git/代码/测试核对）；`index.md` 仅导航。记忆冲突不按新旧决定，先比较范围/证据/例外，未验证矛盾报告并询问。
+
+## 8. 人类开发者的配合与审查要点
+
+AI 负责执行与整理，人类负责目标、取舍、验收、**选择记忆写入权限等级**并显式触发/审查记忆。建议：
+
+- **任务下达**：给清目标、范围/非目标、验收标准、相关文件/文档；安全、兼容性敏感改动要求 agent 先给计划或先读权威文档，再动手；需要跨会话时给任务一个简短 `task` slug（如 `fix-edge-validation`）。
+- **权限等级**：适配时先查看 `AGENTS.md`「记忆写入权限」，按自己能否持续亲手维护选择 L0–L3（默认 L2）；在 L2/L3 下 agent 会在触发点自动写允许范围内的记忆并汇报，你仍可随时在会话中要求暂停/纠正；`decisions/`、`incidents/` 与 `rules.md` 的正式条目在 L2 下仍会请求确认或等待显式命令，未确认候选写入 `state/pending.md`，请定期查看并确认/丢弃。
+- **开发中**：看到 agent 做出难以逆转的选择、发现文档漂移、遇到值得记住的坑/可复用规则/死路，可运行 `/remember`；长任务中途、破坏性/长耗时命令前、连续几条命令无进展时可运行 `/checkpoint`。修改文件前让 agent 先查相关规则/决策/事故（按路径检索）；发现过时规则用 `invalidated`/`superseded` 标记并保留历史，不要直接删除。
+- **上下文管理**：关注 TUI 的上下文用量；L0/L1 下在约 70%–80% 时主动触发 `/recap`，L2/L3 下 agent 也会在触发点自动固化交接，仍在 `/recap` 后花一分钟检查交接文档是否准确、是否有「待验证」或「需复验」项未处理。默认先 `/commit` 代码，再固化交接，最后 `/commit` 记忆。
+- **恢复确认**：`/resume` 只读汇报后，确认交接与当前 git/事故/环境一致再让 agent 执行下一步；发现分叉或旧验证过期时先处理差异。
+- **审查重点**：
+  - 是否触碰 `AGENTS.md` 中记录的不变量（`.memory/state/verify.md` 是检查提示与命令，不是权威源）；
+  - 是否同步更新权威文档、测试与相关入口；
+  - 是否验证通过（以项目约定的测试/lint/构建命令为准）；
+  - `.memory/` 是否误写秘密、把猜测写成结论、写入无关紧要的细节或未标注的 `[inferred]`/`[suggested]`；
+  - `rules.md`/`decisions/` 的范围、证据、最后验证时间是否仍匹配，失效条目是否保留历史；
+  - 提交时把代码、文档与本次记忆变更一起提交，并沿用仓库既有提交约定。
+- **应急**：如果上下文已经非常高而来不及 `/recap`，先触发 `/checkpoint` 保存当前焦点（L2/L3 下 agent 也可自动执行）；或新建会话让 agent 直接读当前 `git status`、`git diff`、`state/current.md` 和最近改动重建现场后再补记；也可用手动 compaction（`opencode api post /api/session/<session_id>/compact --data '{}'`）腾出空间，但压缩后仍应尽快固化到仓库。
+
+## 9. 常见问题与维护
+
+- **`/` 列表里看不到命令**：确认文件在 `.opencode/commands/*.md` 且 frontmatter 合法；执行 `/reload`；项目命令优先级高于全局同名命令。
+- **搜不到 `.memory/` 或 `.opencode/`**：它们是隐藏目录，`rg` 默认跳过，且 `.gitignore`/`.git/info/exclude` 仍可能过滤结果；使用 `rg --hidden --no-ignore -n "关键字" .memory`、显式路径或 `Get-ChildItem -Force`，详见第 10.4 节。
+- **`/resume` 找不到或不确定交接文档**：确认路径相对于仓库根，或直接给 `task` slug；无参数时仅在能明确判定唯一最新 `status: active` 交接时使用，否则它会列出候选询问你；`README.md`/`TEMPLATE.md` 与 `status: superseded` 会被忽略。
+- **交接文档过期**：`/resume` 会核对 git 现状并指出差异（区分后续正常提交与真实分叉/未提交改动）；HEAD 或依赖变化时把旧验证标「需复验」。若下一步已变化，先由用户触发更新记忆再继续。
+- **记忆库变乱/重复/链接失效**：运行 `/memory-audit`；也可用 `markdownlint-cli2`、`lychee` 做本地检查（见第 10 节）；涉及删除或归档由人确认。
+- **想调整工作流**：直接编辑 `.opencode/commands/*.md`（Markdown body 即提示模板，支持 `$ARGUMENTS`）与 `.memory/README.md`；OpenCode 自动热加载，无需重启。修改命令模板或记忆约定后同步更新本文与 `.memory/index.md`。
+- **项目有两个 OpenCode 配置**：`.opencode/opencode.json(c)` 优先级高于根目录 `opencode.json(c)`；如果自己的 `compaction.auto`/`permissions` 没生效，检查是否存在更高优先级的配置文件。
+- **写入权限等级如何调整**：直接编辑 `AGENTS.md`「记忆写入权限」的当前等级（`L0`–`L3`，默认 `L2`），并确认与 `.memory/README.md`「写入权限等级」定义一致；建议由用户亲自修改，不要默认提高 AI 主动权。
+- **如何记录/查询可复用规则与死路**：用 `/remember` 更新 `.memory/rules.md`（先过写入决策门与复发门槛；顶部索引 ≤50 行含状态/最后验证，详情含范围/证据标签/最后验证/cues，可选 error_signature/reopen_when/env_snapshot）；冷启动只读顶部索引，按症状/路径用 `rg --hidden --no-ignore -n "<症状或路径/error_signature>" .memory/rules.md` 查详情；失效条目保留历史，不删除。
+- **待确认草稿（pending）如何使用**：L2/L3 自动捕获的未确认候选在 `state/pending.md`（`<type>` + `proposal_status: pending` + 独立 `evidence_source`；不是事实）；用 `/remember` 或 `/recap` 确认后提升到正式文件，保留原 `evidence_source` 并标 `[x] 已提升 → <路径>（确认人/日期）` 留痕（不直接抹掉）；`/memory-audit` 检查过期/重复/积压与归档到 `archive/pending/`，预算 ≤60 行。
+- **归档（Cold）如何操作**：`/memory-audit` 提出归档候选，用户明确确认后按 `.memory/archive/README.md` 将冷记录移入 `.memory/archive/`（保留分类/路径结构）并登记 `archive/INDEX.md`、更新活动索引与 `superseded` 链；原文不删除，仍可用 `rg --hidden --no-ignore -n "关键字" .memory/archive` 检索；冷启动不读 archive。
+- **如何做继任演练**：执行 `/memory-audit succession`（或 `继任演练`），按 7 问、限时、文件映射输出 PASS/PARTIAL/FAIL、加载量、耗时与缺口，不直接修改文件。
+- **记忆之间或与代码冲突怎么办**：不要按新旧直接采信；按 `.memory/README.md`「冲突处理」比较范围/证据/例外，未验证矛盾报告并询问，确认后更新权威文件并保留 `supersedes`/`superseded-by`。
+- **手动 compaction 与 `.memory/` 的区别**：手动 compaction 只改变当前会话消息，不生成仓库文件；`/recap` 才是跨会话、可审查的持久化。
+
+## 10. 工具链与环境恢复
+
+换机器、重装系统或切换到其他开发环境时，按本节恢复 AI 开发工作流。**最小闭环（核心）**只需要 OpenCode（`opencode` 或 `opencode-cli`）、Git、ripgrep，以及仓库内的 `opencode.json(c)`（或 `.opencode/opencode.json(c)`）、`.opencode/commands/`、`.memory/`、`AGENTS.md`；其余工具分为质量检查（Node/npm、`markdownlint-cli2`、`lychee`）与可选推荐（`yq`、`glow`、`delta`、`fzf`），缺失不影响核心闭环。项目额外构建工具以 `AGENTS.md` 与 `ENVIRONMENT_CHECKLIST.md` 中的项目占位填写内容为准。
+
+### 10.1 仓库内必须携带的配置
+
+- `opencode.json`（或 `opencode.jsonc` / `.opencode/opencode.json(c)`）：项目级 OpenCode 配置，设置 `compaction.auto = false`（禁用自动压缩）与 `permissions` 拒绝 `git push *`；`.opencode/` 下配置优先级更高。
+- `.opencode/commands/*.md`：5 个手动记忆命令 + `/commit` 提交命令，项目级自动发现、热加载。
+- `.memory/`：记忆全部内容（必须随代码提交，不能 `.gitignore`），含 `rules.md`、`state/pending.md`、`decisions/TEMPLATE.md`、`devlog/TEMPLATE.md`、`handoffs/{README,TEMPLATE}.md`、`incidents/{README,TEMPLATE}.md`、`archive/{README,INDEX}.md`。
+- `AGENTS.md`：agent 约定、记忆写入权限等级（默认 L2）、隐藏目录提醒与项目不变量（唯一维护点）。
+- `docs/ai-development-workflow.md`：本指南。
+- `ENVIRONMENT_CHECKLIST.md`：环境只读检查清单。
+
+### 10.2 核心运行时与通用工具
+
+| 工具 | 分级 | 用途 / 恢复要点 |
+|---|---|---|
+| OpenCode Desktop / CLI | 核心必需（二选一） | 需要 V2；确认 `opencode --version` 或 `opencode-cli --version` 可运行；如需统一命令名可自行创建 shim；确保项目命令出现在 TUI 的 `/` 列表 |
+| Git | 核心必需 | 版本历史、`/recap` 核对分支/HEAD、提交 `.memory` |
+| 终端 | 核心必需 | Windows 推荐 PowerShell 7+；Unix 用 bash/zsh 等；示例命令按当前 shell 调整 |
+| ripgrep (`rg`) | 核心必需 | 检索代码与记忆；`.memory` 是隐藏目录，推荐 `rg --hidden --no-ignore -n "关键字" .memory` 或显式路径 |
+| Node.js / 包管理器 | 质量工具（缺失 INFO） | 安装/运行 `markdownlint-cli2` 等 npm 工具；确保非交互 shell 也能看到全局工具 |
+| 项目开发工具 | 由项目适配时补充 | 在 `AGENTS.md`「环境与常用命令」与 `ENVIRONMENT_CHECKLIST.md` 中填写项目占位注释 |
+
+说明：质量工具与可选推荐工具的分级见 [`ENVIRONMENT_CHECKLIST.md`](../ENVIRONMENT_CHECKLIST.md)「工具链版本参考」。若使用 Node 版本管理器，请确保非交互 shell（如 OpenCode 执行命令的环境）能解析 `node`/`npm`/`markdownlint-cli2`；修改 PATH 后需重启终端或 OpenCode 服务。`~/.config/opencode/opencode.json`（全局 provider、模型、agent、MCP、插件等）是机器/个人专属配置，不随仓库走，需要在新环境单独重建；项目级工作流只依赖仓库内文件与全局 OpenCode 安装。
+
+### 10.3 记忆工作流辅助工具
+
+| 工具 | 用途与示例 |
+|---|---|
+| `markdownlint-cli2` | 校验 Markdown 结构与格式；安装后先对改动文件运行 `markdownlint-cli2 docs/ai-development-workflow.md` 确认退出码 |
+| `lychee` | 检查文档/记忆中的链接；本地离线检查示例：`lychee --offline --no-progress docs/ai-development-workflow.md` |
+| `yq` | 处理 YAML；可提取 `.opencode/commands/*.md` 的 `---` frontmatter 后用 `yq eval` 校验（JSON 用 `jq`） |
+| `glow` | 人类阅读 Markdown：`glow .memory/state/current.md`、`glow .memory/README.md` |
+| `delta` | 更清晰的 `git diff`：`git config --global core.pager delta`（可选 `git config --global interactive.diffFilter "delta --color-only"`） |
+| `fzf` | 人工模糊选择 handoff：`Get-ChildItem -Recurse -Force .memory/handoffs/*.md \| Select-Object -ExpandProperty FullName \| fzf` |
+| `prettier` | 可选：格式化 Markdown/JSON |
+
+说明：
+
+- 上表中 `markdownlint-cli2`、`lychee` 为质量工具（缺失记 INFO），`yq`/`glow`/`delta`/`fzf`/`prettier` 为可选推荐；均可按需安装，不阻塞核心闭环。
+- 仓库应提交 `.markdownlint-cli2.jsonc`（markdownlint-cli2 自动发现 `.jsonc`/`.yaml`；不自动发现 `.markdownlint-cli2.json`，后者需 `--config` 才能加载）。配置包含 `**/*.md`、`.memory/**/*.md`、`.opencode/commands/*.md` 等 globs，`ignores` 预置 `node_modules/**`、`dist/**`、`build/**`、`.venv/**`、`coverage/**` 等待裁剪项。
+- `lychee` 尚无仓库配置文件，按需用 `lychee --offline --no-progress <文件>` 检查本地链接；若团队决定强制全仓库规则，可再补充配置与 CI 步骤。
+- 可选强制防泄密：在项目 pre-commit 或 CI 中运行 `gitleaks` 等扫描工具；模板不强制绑定具体工具，记忆保护以手动写入为边界。
+
+### 10.4 隐藏目录与记忆检索
+
+`.memory/` 与 `.opencode/` 以 `.` 开头，属于隐藏目录，容易在检索时被静默忽略：
+
+- shell 中 `rg pattern` **不会**搜索隐藏目录；要搜记忆推荐使用 `rg --hidden --no-ignore -n "关键字" .memory`（`--hidden` 包含隐藏文件，`--no-ignore` 绕过 `.gitignore`/`.git/info/exclude` 等忽略规则），或把 `.memory` 作为显式路径参数传给 `rg`。
+- PowerShell 列出隐藏目录内容需要 `Get-ChildItem -Force .memory`；普通 `dir`/`ls` 可能看不到；日期分片后列出全部交接用 `Get-ChildItem -Recurse -Force .memory\handoffs`。
+- agent 的内置 `glob`/列表工具若默认不返回隐藏路径，需开启隐藏文件选项；内置 `grep`/`read` 直接传 `.memory/...` 路径即可。
+- 不要因为普通搜索或默认列目录没有结果，就判定记忆文件、决策或命令不存在；先检查是否被隐藏目录或 `.gitignore` 过滤规则跳过。
+
+常用检索/预览：
+
+```powershell
+rg --hidden --no-ignore -n "关键字" .memory
+rg --hidden --no-ignore -n '^title:' .memory\devlog
+rg --hidden --no-ignore -n '^status: (investigating|mitigated)' .memory\incidents
+rg --hidden --no-ignore -n '^### R-|\*\*状态\*\*|\*\*最后验证\*\*' .memory\rules.md
+rg --hidden --no-ignore -n "<文件或目录路径>" .memory
+rg --hidden --no-ignore -n '^cues:' .memory
+rg --hidden --no-ignore -n "关键字" .memory\archive
+Get-ChildItem -Recurse -Force .memory\handoffs
+glow .memory\state\current.md
+Get-Content -Raw -Encoding UTF8 .memory\index.md
+```
+
+### 10.5 新环境恢复步骤与验收
+
+1. 安装 OpenCode Desktop/CLI，确保 `opencode-cli`（或 `opencode`）在 PATH 中：`opencode-cli --version`。
+2. 克隆仓库，确认 `opencode.json(c)`（或 `.opencode/opencode.json(c)`）、`.opencode/commands/*.md`、`.memory/`、`AGENTS.md`、`docs/ai-development-workflow.md`、`ENVIRONMENT_CHECKLIST.md` 均存在。
+3. 安装核心工具 Git、ripgrep；按需安装质量工具（Node/npm、`markdownlint-cli2`、`lychee`）与 10.3 节可选工具；修改 PATH 后重开终端，并重启 OpenCode 服务/应用使其重新继承环境变量。
+4. 运行验证命令（按实际安装的命令名替换；核心项失败需修复，质量/可选工具缺失可跳过）：
+
+   ```text
+   opencode-cli --version   或  opencode --version
+   git --version
+   rg --version
+   markdownlint-cli2 --help   （若已安装）
+   lychee --version           （若已安装）
+   ```
+
+5. 打开 OpenCode，检查项目配置已加载（自动 compaction 关闭、项目 permissions 拒绝 `git push`），`/` 列表包含 `recap`、`resume`、`remember`、`checkpoint`、`memory-audit`、`commit`；必要时在 TUI 执行 `/reload`。
+6. 把根目录 [`ENVIRONMENT_CHECKLIST.md`](../ENVIRONMENT_CHECKLIST.md) 交给 agent 做只读验收；全部核心必需项 `PASS` 后再试运行 `/memory-audit` 或 `/checkpoint 环境恢复验证`，确认能够读写 `.memory/` 且未把秘密写入仓库；可选运行 `/memory-audit succession` 做一次继任演练检查可继承性。
+
+## 11. 相关文件
+
+- [`AGENTS.md`](../AGENTS.md)：agent 项目指南、命令入口与项目不变量
+- [`.memory/README.md`](../.memory/README.md)：记忆目录约定、写入权限等级（默认 L2）、写入决策门、读取预算、信任层级、任务模型、禁用自动压缩的原因
+- [`.memory/rules.md`](../.memory/rules.md)：经验规则与死路（顶部索引冷启动读取）
+- [`.memory/index.md`](../.memory/index.md)：当前状态入口与决策 / 活动交接导航
+- [`.memory/decisions/TEMPLATE.md`](../.memory/decisions/TEMPLATE.md)、[`.memory/devlog/TEMPLATE.md`](../.memory/devlog/TEMPLATE.md)、[`.memory/handoffs/TEMPLATE.md`](../.memory/handoffs/TEMPLATE.md)、[`.memory/incidents/TEMPLATE.md`](../.memory/incidents/TEMPLATE.md)：记忆条目模板
+- [`.memory/handoffs/README.md`](../.memory/handoffs/README.md)：交接与任务模型规范
+- [`.memory/incidents/README.md`](../.memory/incidents/README.md)：事故记录边界与维护约定
+- [`.memory/archive/README.md`](../.memory/archive/README.md) 与 [`.memory/archive/INDEX.md`](../.memory/archive/INDEX.md)：Cold 归档约定与归档索引
+- [`.memory/state/current.md`](../.memory/state/current.md)、[`.memory/state/verify.md`](../.memory/state/verify.md) 与 [`.memory/state/pending.md`](../.memory/state/pending.md)：项目级当前焦点、修改前检查清单与待确认草稿
+- [`ENVIRONMENT_CHECKLIST.md`](../ENVIRONMENT_CHECKLIST.md)：只读环境检查清单
