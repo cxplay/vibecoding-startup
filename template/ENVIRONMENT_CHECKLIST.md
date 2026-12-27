@@ -32,7 +32,7 @@
 - [ ] **C06a 泄露扫描（安全增强，可选）**：若已安装 `betterleaks`（用 `betterleaks -V` 确认 v2+；输出为裸 SemVer 如 `2.0.3`，无命令名前缀），运行只读扫描：`betterleaks fs .memory .opencode/commands --redact --no-banner --log-level warn --validate=false --analyze=false --ignore-file .betterleaksignore`（若 `.betterleaksignore` 不存在则省略该参数并提示模板基线缺失）。不要直接扫描 `.`（会包含 `.git`）。按退出码判定：`0` 记 `PASS`；`1` 记 `FAIL`（疑似泄漏；只报告路径/行号/规则 ID，不打印或复述匹配内容，并提示处理方式：疑似真实凭据建议立即轮换/撤销并移除；若为可接受字串，须先由用户确认，再按 [`doc/ai-development-workflow.md`](doc/ai-development-workflow.md) 第 10.4 节用行内 `betterleaks:allow` 或 `.betterleaksignore` 精确值指纹最小范围处理；本清单只检查不修复）；`2` 记 `FAIL`（工具/扫描错误或不完整）；未安装记 `INFO`（核心闭环不依赖；`/memory-audit` 仍可用 `rg` 正则兜底）。
 - [ ] **C07 Markdown 检查（质量项）**：若已安装 `markdownlint-cli2` 与 `lychee`，运行 `markdownlint-cli2`（退出码 0）与 `lychee --offline --no-progress doc/ai-development-workflow.md .memory/README.md`（无错误链接），失败记 `FAIL`；任一工具缺失记 `INFO`（说明核心闭环不依赖它们）。
 - [ ] **C08 Git 信息（INFO）**：报告当前分支、`git rev-parse --short HEAD`、`git status --short` 是否有未提交改动；工作区有改动不影响环境检查通过。
-- [ ] **C09 适配占位（INFO）**：用 `rg --hidden --no-ignore -n 'TODO\(project\)' AGENTS.md .memory doc ENVIRONMENT_CHECKLIST.md` 检查是否仍有未填写的项目占位；有则提示项目尚未完成适配（不影响工具链检查）。
+- [ ] **C09 适配占位（INFO）**：用 `rg --hidden --no-ignore -n --glob '!.memory/archive/**' 'TODO\(project\)' AGENTS.md .memory doc ENVIRONMENT_CHECKLIST.md` 检查是否仍有未填写的项目占位（归档已排除）；有则提示项目尚未完成适配（不影响工具链检查）。
 - [ ] **C10 记忆写入权限（INFO）**：`AGENTS.md`「记忆写入权限」中存在当前等级（`L0`–`L3` 之一，默认 `L2`），且与 `.memory/README.md`「写入权限等级」定义一致；若等级缺失或不是合法值记 `INFO`，提醒由用户亲自选择/修改，不要擅自改动等级。
 
 ### 工具链版本参考

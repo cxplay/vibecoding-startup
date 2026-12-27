@@ -83,8 +83,9 @@ function Invoke-PlaceholderCheck {
     }
     $pattern = '<!-- TODO\(project\):'
     $targets = @("AGENTS.md", ".memory", "docs", "ENVIRONMENT_CHECKLIST.md")
-    Write-Host ("> rg --hidden --no-ignore -n '$pattern' {0}" -f ($targets -join " ")) -ForegroundColor DarkGray
-    $output = & rg --hidden --no-ignore -n $pattern @targets 2>&1
+    $rgArgs = @("--hidden", "--no-ignore", "-n", $pattern, "--glob", "!.memory/archive/**") + $targets
+    Write-Host ("> rg --hidden --no-ignore -n '$pattern' --glob '!.memory/archive/**' {0}" -f ($targets -join " ")) -ForegroundColor DarkGray
+    $output = & rg @rgArgs 2>&1
     $code = $LASTEXITCODE
     if ($code -eq 1) {
         Write-Result -Name "placeholders" -Status "PASS" -Detail "none"
@@ -181,24 +182,18 @@ try {
                     $stagedArgs += @("--ignore-file", ".betterleaksignore")
                 }
                 Write-Host ("> git diff --cached ... | betterleaks {0}" -f ($stagedArgs -join " ")) -ForegroundColor DarkGray
-                $diffOutput = & git diff --cached --no-ext-diff --no-textconv --no-color --src-prefix=a/ --dst-prefix=b/ 2>&1
-                $diffCode = $LASTEXITCODE
-                if ($diffCode -ne 0) {
-                    Write-Result -Name "betterleaks (staged)" -Status "FAIL" -Detail "git diff --cached exit code $diffCode"
-                    $script:Failed++
+                # 直接管道传递；不要给 git diff 加 2>&1（PowerShell 会改写对象流导致 diff 头部语法异常），也不要先捕获到变量再重放
+                $scanOutput = & git diff --cached --no-ext-diff --no-textconv --no-color --src-prefix=a/ --dst-prefix=b/ | & betterleaks @stagedArgs 2>&1
+                $scanCode = $LASTEXITCODE
+                if ($null -ne $scanOutput) {
+                    $scanOutput | ForEach-Object { Write-Host (($_ | Out-String).TrimEnd()) }
+                }
+                if ($scanCode -eq 0) {
+                    Write-Result -Name "betterleaks (staged)" -Status "PASS"
+                    $script:Passed++
                 } else {
-                    $scanOutput = $diffOutput | & betterleaks @stagedArgs 2>&1
-                    $scanCode = $LASTEXITCODE
-                    if ($null -ne $scanOutput) {
-                        $scanOutput | ForEach-Object { Write-Host (($_ | Out-String).TrimEnd()) }
-                    }
-                    if ($scanCode -eq 0) {
-                        Write-Result -Name "betterleaks (staged)" -Status "PASS"
-                        $script:Passed++
-                    } else {
-                        Write-Result -Name "betterleaks (staged)" -Status "FAIL" -Detail "exit code $scanCode (see workflow 10.4 for acceptable strings)"
-                        $script:Failed++
-                    }
+                    Write-Result -Name "betterleaks (staged)" -Status "FAIL" -Detail "exit code $scanCode (see workflow 10.4 for acceptable strings)"
+                    $script:Failed++
                 }
             }
         }

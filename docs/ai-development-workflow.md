@@ -331,7 +331,7 @@ agent 只读汇报状态 → 核对 git/事故 → 用户确认后执行下一�
 会话开始与收尾经常重复执行同一组检查（git 状态、Betterleaks、markdownlint、链接检查、占位检查、项目测试/构建等）。建议目标项目把这类高频调用封装为**项目本地化脚本工具**（模板默认以 **PowerShell 7+** 为 shell 环境提供参考 `scripts/session-check.ps1`；其他 shell 可按同一契约实现），让 agent 一次调用完成多项检查，减少工具调用次数，并把项目工具链约定固化下来。
 
 - **定位**：`scripts/session-check.ps1` 是可复制、可裁剪的参考脚本，不是核心必需依赖；项目可按自身实施环境改用 bash/zsh/make 等，或拆分为启动/收尾两个脚本。
-- **建议覆盖的检查**：`git status --short --branch`、`git diff --check`、可选的 Betterleaks 记忆/命令与暂存区扫描（统一 `--redact --no-banner --log-level warn --validate=false --analyze=false` 与 `.betterleaksignore`）、`markdownlint-cli2`、`lychee --offline`（活动文档 + 排除 `.memory/archive` 的仓库扫描）、`TODO(project)` 占位检查；按项目补充测试/构建/类型检查/lint/版本等高频项目命令。
+- **建议覆盖的检查**：`git status --short --branch`、`git diff --check`、可选的 Betterleaks 记忆/命令与暂存区扫描（统一 `--redact --no-banner --log-level warn --validate=false --analyze=false` 与 `.betterleaksignore`；PowerShell 暂存区扫描用 `git diff --cached ... | betterleaks stdin --git-diff ...` 直接管道，不要先把 diff 捕获为变量或给 git diff 加 `2>&1`）、`markdownlint-cli2`、`lychee --offline`（活动文档 + 排除 `.memory/archive` 的仓库扫描；项目可按需把 `.memory/rules.md`、`.memory/state/*.md`、`.memory/archive/INDEX.md` 等加入活动列表）、`TODO(project)` 占位检查（排除 `.memory/archive`）；按项目补充测试/构建/类型检查/lint/版本等高频项目命令。
 - **状态与退出码**：输出 `PASS`/`FAIL`/`SKIP`；缺失的可选工具（`betterleaks`、`markdownlint-cli2`、`lychee`）应 `SKIP`，核心工具缺失或检查失败应 `FAIL`；退出码 `0` 表示无 `FAIL`（可有 `SKIP`），`1` 表示存在 `FAIL`。脚本只读检查，不自动 commit/push、不自动修复，输出不得复述疑似秘密内容。
 - **使用时机**：会话开始 `/resume` 后可运行一次确认现状；提交前、`/recap` 或结束会话前运行一次作为收尾检查。agent 直接运行脚本并读取其汇总与退出码；若项目没有该脚本或当前环境不适用，回退到 `AGENTS.md`/`.memory/state/verify.md` 中的最小检查命令，不因缺少脚本阻塞核心闭环。
 - **调用示例**（在项目根执行）：
