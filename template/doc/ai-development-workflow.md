@@ -68,6 +68,7 @@ ENVIRONMENT_CHECKLIST.md           环境只读检查清单
 ```text
 .memory/
 ├── README.md         写入权限等级、写入决策门、读取预算、信任层级、任务模型、禁用自动压缩的原因
+├── VERSION           记忆格式版本（memory_schema）与模板来源版本（template_release）
 ├── index.md          导航：当前状态入口 + 决策表 + 活动交接表（非事实源）
 ├── rules.md          经验规则与死路（顶部索引冷启动读取，详情按需；失效条目不删除）
 ├── decisions/        决策记录（ADR 风格，YYYY/MM/YYYYMMDD-<slug>.md；被推翻时标 superseded）
@@ -406,7 +407,7 @@ AI 负责执行与整理，人类负责目标、取舍、验收、**选择记忆
 
 - `opencode.json`（或 `opencode.jsonc` / `.opencode/opencode.json(c)`）：项目级 OpenCode 配置，设置 `compaction.auto = false`（禁用自动压缩）与 `permissions` 拒绝 `git push *`；`.opencode/` 下配置优先级更高。
 - `.opencode/commands/*.md`：5 个手动记忆命令 + `/commit` 提交命令，项目级自动发现、热加载。
-- `.memory/`：记忆全部内容（必须随代码提交，不能 `.gitignore`），含 `rules.md`、`state/pending.md`、`decisions/TEMPLATE.md`、`devlog/TEMPLATE.md`、`handoffs/{README,TEMPLATE}.md`、`incidents/{README,TEMPLATE}.md`、`archive/{README,INDEX}.md`。
+- `.memory/`：记忆全部内容（必须随代码提交，不能 `.gitignore`），含 `VERSION`（`memory_schema`/`template_release`）、`rules.md`、`state/pending.md`、`decisions/TEMPLATE.md`、`devlog/TEMPLATE.md`、`handoffs/{README,TEMPLATE}.md`、`incidents/{README,TEMPLATE}.md`、`archive/{README,INDEX}.md`。
 - `AGENTS.md`：agent 约定、记忆写入权限等级（默认 L2）、隐藏目录提醒与项目不变量（唯一维护点）。
 - `doc/ai-development-workflow.md`：本指南。
 - `ENVIRONMENT_CHECKLIST.md`：环境只读检查清单。

@@ -9,6 +9,7 @@
 ```text
 vibecoding-startup/
 ├── README.md                          本文件：使用说明与复制清单
+├── CHANGELOG.md                       模板仓库发布记录（当前 1.0.0）
 ├── AGENTS.md                          本仓库自举 agent 指南（模板维护者使用；非 template 产物）
 ├── opencode.json                      本仓库自举 OpenCode 配置
 ├── .markdownlint-cli2.jsonc           本仓库自举 Markdown lint 配置
@@ -16,6 +17,7 @@ vibecoding-startup/
 ├── docs/                              本仓库维护者文档（根目录不建 doc/，避免与 template/doc/ 混淆）
 │   ├── adapt-to-project.md            目标项目适配提示词（交给 agent 填写占位）
 │   ├── ai-development-workflow.md     本仓库自举操作指南
+│   ├── upgrading-memory-system.md     记忆系统版本与升级指南（含 0.x → 1.0.0 迁移）
 │   └── memory-system-design-philosophy.md 模板设计哲学源文档（仅模板仓库维护者参考，不随 template 分发）
 ├── .opencode/commands/                本仓库自举的 6 个命令（与 template 对应文件同步）
 ├── .memory/                           本仓库自身记忆（维护者记忆；与 template/.memory 骨架隔离）
@@ -36,6 +38,7 @@ vibecoding-startup/
     │       └── commit.md             /commit：原子拆分提交（先探测仓库约定）
     └── .memory/
         ├── README.md                 写入权限等级（默认 L2）、写入决策门、读取预算、信任层级、任务模型、日期分片
+        ├── VERSION                   记忆格式版本（memory_schema）与模板来源版本（template_release）
         ├── index.md                  导航：当前状态入口 + 决策表 + 活动交接表
         ├── rules.md                  经验规则与死路（顶部索引冷启动读取，失效保留不删除）
         ├── decisions/
@@ -61,6 +64,12 @@ vibecoding-startup/
             ├── open-issues.md        未决问题与已知漂移
             └── pending.md            待确认记忆草稿（L2 自动捕获的候选）
 ```
+
+## 版本与升级
+
+- 当前模板发布版本：**1.0.0**；记忆系统格式版本（`memory_schema`）：**1.0.0**。
+- 发布记录见 [`CHANGELOG.md`](CHANGELOG.md)；版本标记位于 `template/.memory/VERSION` 与根 `.memory/VERSION`。
+- 升级/迁移（含 `0.x` 原型 → `1.0.0`）见 [`docs/upgrading-memory-system.md`](docs/upgrading-memory-system.md)；目标项目升级前先核对 `.memory/VERSION`，手动合并，不自动重写历史记忆。
 
 ## 目标项目的适配步骤（手动复制）
 

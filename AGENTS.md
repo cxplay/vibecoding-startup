@@ -20,6 +20,7 @@
 
 - **写入授权**：用户显式 `/remember`、`/checkpoint`、`/recap` 始终允许写入；L2 下 AI 只能自动写入 `state/current.md`、`state/open-issues.md`、`state/pending.md`（草稿）、已验证结论的 `devlog/` 与 `handoffs/`，`decisions/`、`incidents/`、`rules.md` 正式条目需用户确认或显式命令；L3 下可按路由自动写入全部类型。子代理不直接写 `.memory/`，由主代理在授权范围内汇总写入。
 - **指令加载**：OpenCode 会自动发现并加载根目录 `AGENTS.md`；不要在 `opencode.json` 的 `instructions` 中重复列出它，也不要复制到 agent 的 `system`（非空 `system` 会替换基础提示词）。
+- **版本标记**：`.memory/VERSION` 记录 `memory_schema`（记忆格式/兼容版本）与 `template_release`（模板来源版本，当前 `1.0.0`）；`/memory-audit` 检查其存在与格式。升级记忆系统前先核对版本标记与 `docs/upgrading-memory-system.md`，不自动迁移或重写历史记忆。
 - **可用命令**（`.opencode/commands/`）：`/recap`（固化当前会话为 `handoffs/` 交接文档并更新索引/状态）、`/resume`（读取交接/状态/相关事故并核对 git 后**只汇报**，用户确认后再继续）、`/remember`（随手固化一条结论、规则/死路或事故记录）、`/checkpoint`（只覆写 `state/current.md`「当前焦点」的轻量快照）、`/memory-audit`（审计记忆库）、`/commit`（原子拆分提交，不 push）。
 - **隐藏目录**：`.memory/` 与 `.opencode/` 以点开头，属于隐藏目录。`rg` 默认跳过隐藏目录，且 `rg --hidden` 仍受 `.gitignore`/`.git/info/exclude` 影响；搜索记忆推荐 `rg --hidden --no-ignore -n "关键字" .memory`。PowerShell 列目录用 `Get-ChildItem -Force`；内置 `glob` 需开启 `hidden`。不要因为普通搜索没有结果就判定记忆或命令不存在。
 - **工具链**：`opencode-cli`（或标准安装的 `opencode`）、`rg`、`markdownlint-cli2`、`lychee`、`yq`、`glow`、`delta`、`fzf` 等 AI/记忆工作流工具的用途、恢复与配置要点见 `docs/ai-development-workflow.md`「工具链与环境恢复」；环境验收按根目录 `ENVIRONMENT_CHECKLIST.md`（只检查、不修复；先读执行规则并只执行当前操作系统章节）。

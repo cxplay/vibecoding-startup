@@ -38,6 +38,7 @@
 ```text
 .memory/
 ├── README.md          本文件：写入权限、写入决策门、读取预算、目录约定、禁用自动压缩的原因
+├── VERSION            记忆格式版本（memory_schema）与模板来源版本（template_release）
 ├── index.md           导航：当前状态入口 + 决策表 + 活动交接表（不是事实源）
 ├── rules.md           经验规则与死路（顶部索引冷启动读取，详情按需；失效条目不删除）
 ├── decisions/         决策记录（ADR 风格，一决策一文件；被推翻时标 superseded）
@@ -63,6 +64,8 @@
     ├── open-issues.md 未决问题与文档/脚本漂移
     └── pending.md     待确认记忆草稿（L2 自动捕获的候选；不等于事实）
 ```
+
+> **版本标记**：`VERSION` 记录 `memory_schema`（记忆格式/兼容版本）与 `template_release`（模板来源版本）。`/memory-audit` 检查其存在与格式；升级记忆系统前先核对版本标记与上游发布说明，不自动迁移或重写历史记忆。
 
 ## OpenCode 手动命令
 
