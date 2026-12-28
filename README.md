@@ -142,7 +142,7 @@ vibecoding-startup/
 - 当前模板发布版本：**1.5.0**；记忆系统格式版本（`memory_schema`）：**1.0.0**。
 - 发布记录见 [`CHANGELOG.md`](CHANGELOG.md)；版本标记位于 `template/.memory/VERSION` 与根 `.memory/VERSION`。
 - 升级/迁移（含 `0.x` 原型 → `1.0.0`、`1.0.0 → 1.0.1/1.0.2/1.0.3/1.0.4/1.0.5/1.1.0/1.1.1/1.2.0/1.2.1/1.3.0/1.4.0/1.5.0`）见 [`docs/upgrading-memory-system.md`](docs/upgrading-memory-system.md)；目标项目升级前先核对双方 `.memory/VERSION`（上游以 `template/.memory/VERSION` 为准），按对应版本合并矩阵合并（可交给 agent 按上方「升级」提示执行），不自动重写历史记忆。
-- 维护者发布：推送 `vX.Y.Z` tag 后，[`.github/workflows/release.yml`](.github/workflows/release.yml) 自动校验 tag 与根/模板 `.memory/VERSION` 一致，并从 `CHANGELOG.md` 对应 `## [X.Y.Z]` 小节生成 GitHub Release（含完整 CHANGELOG 链接）；**release notes 只需维护 `CHANGELOG.md` 单一来源**，无需另写一份。
+- 维护者发布：推送 `vX.Y.Z` tag 后，[`.github/workflows/release.yml`](.github/workflows/release.yml) 自动校验 tag 与根/模板 `.memory/VERSION` 一致，并从 `CHANGELOG.md` 对应 `## [X.Y.Z]` 小节生成 GitHub Release（含完整 CHANGELOG 链接）；也支持在 Actions 页面通过 `workflow_dispatch` 输入已有 tag 重新/补发 Release。**release notes 只需维护 `CHANGELOG.md` 单一来源**，无需另写一份。
 
 ## 手动安装与适配步骤
 

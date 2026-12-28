@@ -135,7 +135,7 @@ foreach ($f in $files) { if (Test-Path $f) { "{0}: {1} 非空行" -f $f, ((Get-C
 2. 更新 `CHANGELOG.md`（版本、日期、意义、兼容性、tag 名）与必要的升级/迁移说明。
 3. 按本仓库 `AGENTS.md` 与 `README.md` 同步根自举文件与 `template/` 对应文件；显式核对根 `docs/ai-development-workflow.md` 与 `template/doc/ai-development-workflow.md`（路径差异除外内容同步）、根与模板 `AGENTS.md`/`.memory/README.md`/`ENVIRONMENT_CHECKLIST.md`/`.opencode/commands/**`/`opencode.json`/`.markdownlint-cli2.jsonc`。
 4. 运行 `markdownlint-cli2`、`lychee --offline`（显式包含活动 `.memory` 文件，归档排除）、占位/边界检索与 `/memory-audit`；如已安装 `betterleaks`，在最前面运行第 10.4 节泄露扫描（缺失可跳过）；默认运行本仓库 `scripts/session-check.ps1`（提交前在 `git add` 暂存后确认暂存区 Betterleaks `PASS`，门禁 `FAIL` 停止；可用 `-StagedOnly` 仅补跑暂存区门禁、`-SummaryOnly` 输出汇总）。
-5. 提交后创建带说明的 Git tag（如 `vX.Y.Z`）；tag 需由维护者在合适时手动 push，不自动 push。发布后用 `git tag -n` 核对每个 `CHANGELOG.md` 版本（含补丁/次要版本）都有对应 annotated tag，缺失时补建本地 tag（同样不自动 push）。推送 `vX.Y.Z` tag 后，`.github/workflows/release.yml` 会自动校验 tag 与根/模板 `.memory/VERSION` 一致，并从 `CHANGELOG.md` 提取对应 `## [X.Y.Z]` 小节创建/更新 GitHub Release（附完整 CHANGELOG 链接）；release notes 只维护 `CHANGELOG.md` 单一来源，无需重复编写；若版本不一致或缺少对应小节，工作流失败且不发布 Release。
+5. 提交后创建带说明的 Git tag（如 `vX.Y.Z`）；tag 需由维护者在合适时手动 push，不自动 push。发布后用 `git tag -n` 核对每个 `CHANGELOG.md` 版本（含补丁/次要版本）都有对应 annotated tag，缺失时补建本地 tag（同样不自动 push）。推送 `vX.Y.Z` tag 后，`.github/workflows/release.yml` 会自动校验 tag 与根/模板 `.memory/VERSION` 一致，并从 `CHANGELOG.md` 提取对应 `## [X.Y.Z]` 小节创建/更新 GitHub Release（附完整 CHANGELOG 链接）；也可在 Actions 页面通过 `workflow_dispatch` 输入已有 tag 手动补发/重跑；release notes 只维护 `CHANGELOG.md` 单一来源，无需重复编写；若版本不一致或缺少对应小节，工作流失败且不发布 Release。工作流使用 `actions/checkout@v7` 以支持 SHA-256 对象格式仓库。
 6. 每个补丁/发布在 `CHANGELOG.md` 附带「目标项目合并矩阵」（见第 7 节示例与 `CHANGELOG.md` 最新补丁条目），列出模板改动文件、变更类型与目标项目建议动作；目标项目按矩阵逐项核对，避免漏改或误覆盖定制。
 
 ## 7. 补丁版本目标项目合并矩阵（示例：1.0.0 → 1.0.1）

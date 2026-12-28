@@ -2,6 +2,10 @@
 
 本文件记录 `vibecoding-startup` 模板仓库的发布版本与兼容性说明。记忆系统格式使用独立的 `memory_schema` 版本，与模板发布版本 `template_release` 分别演进；具体升级步骤见 [`docs/upgrading-memory-system.md`](docs/upgrading-memory-system.md)。
 
+## [Unreleased]
+
+- 修复 GitHub Release 工作流：`actions/checkout@v4` 在 SHA-256 对象格式仓库上 `git init` 默认生成 SHA-1 导致 `mismatched algorithms: client sha1; server sha256`，升级为 `actions/checkout@v7`（修复 SHA-256 检出）；新增 `workflow_dispatch` 输入 `tag`，可在 Actions 页面为已有 tag（如 `v1.5.0`）补发/重跑 Release。README 与升级指南同步说明。
+
 ## [1.5.0] - 2026-12-28
 
 次要版本：`memory_schema` 保持 `1.0.0`；公开仓库准备（整仓库 `MIT OR CC0-1.0` 双许可、README agent 安装/升级提示与协作指南、GitHub Release 工作流）以及模板「局限与非目标/隐私可见性」边界与工作流 1.1 适用边界摘要。
