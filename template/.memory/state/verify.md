@@ -18,7 +18,7 @@
 - [ ] 待确认草稿遵守 `proposal_status` 与 `evidence_source` 分离；提升时保留原 `evidence_source` 并留下 `[x] 已提升 → <路径>（确认人/日期）` 痕迹；`pending` 未处理摘要不作为事实。
 - [ ] 证据冲突按优先序（现行代码/测试/权威规格 > `[observed]` > `[stated]` > `[inferred]` > `[suggested]`/pending）比较，不按新旧决定；`reopen_when` 条件出现时标 `needs_review` 复核。
 - [ ] 修改文件前先查 `.memory/rules.md` 索引与引用当前路径/症状的记忆；记忆与现场冲突时以现行代码/测试/权威规格为准，不按新旧决定，必要时报告并询问；`state/pending.md` 草稿不作为事实引用。
-- [ ] 不把密钥、token、私钥、真实凭据写入 `.memory/`、日志、提交或仓库；日志/记忆中的敏感 URL 去凭据与查询参数。
+- [ ] 不把密钥、token、私钥、真实凭据写入 `.memory/`、日志、提交或仓库；日志/记忆中的敏感 URL 去凭据与查询参数；不记录与项目无关的个人特质/人格/价值观评价；仓库内记忆默认视为与仓库同等可见，写入前先做隐私审阅。
 - [ ] 会话启动完成冷启动读取后、阶段收尾/切换任务/`/recap` 前与提交前验证阶段，按 `AGENTS.md`「会话启动/收尾检查」默认运行项目本地化会话脚本（若存在；模板参考 `scripts/session-check.ps1`，见工作流 5.4 节）；提交前须在 `git add` 暂存后运行并确认暂存区 Betterleaks `PASS`，门禁 `FAIL` 停止；`SKIP` 说明原因，普通收尾 `FAIL` 处理或在汇报/交接中明确，不自动修复/提交、不绕过检查；脚本未覆盖或 `SKIP` 的必需检查须补跑；无脚本时回退本文件最小命令。
 - [ ] 如已安装 `betterleaks`（可选，缺失不阻塞），验证/提交前先扫描 `.memory/`、`.opencode/commands/` 与暂存区（放在 `markdownlint-cli2` 之前；命令、退出码与可接受字串处理见 `doc/ai-development-workflow.md` 第 10.4 节）；发现疑似泄漏只报告位置、不打印内容，未经用户确认不添加忽略、不改写历史。
 - [ ] `.memory/`、`.opencode/`、`opencode.json` 不参与项目构建或发布脚本。
