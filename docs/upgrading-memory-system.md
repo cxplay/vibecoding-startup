@@ -23,7 +23,7 @@
 
 ```text
 memory_schema: 1.0.0
-template_release: 1.3.0
+template_release: 1.4.0
 ```
 
 - 它是元数据，不属于冷启动必读记忆；`/memory-audit` 与升级流程会读取它。
@@ -46,10 +46,10 @@ template_release: 1.3.0
 3. **按主要版本处理**：
    - 同一 major：按 changelog 合并模板文档/命令/配置/规则；保留目标项目自定义内容；不要覆盖已有历史记忆。
    - major 变化：按对应迁移指南逐项处理结构/字段/命名迁移，确认无误后再更新 `memory_schema`。
-   - 当前 `/memory-audit` 支持的 `memory_schema` 为 `1.x`（当前模板发布 1.3.0，`memory_schema` 1.0.0）；遇到更高 major 或无法识别的格式应停止升级并询问维护者，不猜测迁移。
+   - 当前 `/memory-audit` 支持的 `memory_schema` 为 `1.x`（当前模板发布 1.4.0，`memory_schema` 1.0.0）；遇到更高 major 或无法识别的格式应停止升级并询问维护者，不猜测迁移。
 4. **手动合并**：`AGENTS.md`、`.memory/README.md`、`opencode.json`、命令与检查清单可能与目标项目已有定制冲突，需人工合并；不得盲目覆盖。升级过程中的编辑/验证由执行者完成；**默认不自动 `git commit`/`git push`**：由用户审阅改动后，按项目提交规范在升级分支显式暂存并提交（若用户明确要求执行者提交，也只在升级分支按项目规范提交，不 push）。
 5. **更新版本标记**：完成结构迁移并通过验证后，再创建/更新 `.memory/VERSION`（`memory_schema` 与 `template_release` 同步为目标版本；迁移前不要提前写入 1.0 的 `VERSION`）。`template_release` 只记录最近一次升级所依据的模板版本。
-6. **验证与记录**：运行 `/memory-audit`、`markdownlint-cli2`、`lychee --offline` 与占位检索（如有）；如已安装 `betterleaks`，按工作流第 10.4 节先运行泄露扫描（可接受字串由用户确认后最小范围处理，缺失可跳过）；将升级决策写入 `.memory/decisions/`（或按项目规则记录 devlog/handoff）；旧历史/归档保持可追溯；结束汇报当前未提交改动覆盖的 `template_release` 范围与已提交/未提交边界（多补丁合并在一个提交时在提交正文注明覆盖范围）。
+6. **验证与记录**：运行 `/memory-audit`、`markdownlint-cli2`、`lychee --offline` 与占位检索（如有）；如已安装 `betterleaks`，按工作流第 10.4 节先运行泄露扫描（可接受字串由用户确认后最小范围处理，缺失可跳过）；若目标项目已有本地化 `scripts/session-check.ps1`，在 `git add` 暂存后运行并确认暂存区 Betterleaks 为 `PASS`（`SKIP` 说明原因，门禁 `FAIL` 停止；无脚本时用 `state/verify.md` 最小命令兜底；分批原子提交可用 `-StagedOnly` 仅补跑暂存区门禁）；将升级决策写入 `.memory/decisions/`（或按项目规则记录 devlog/handoff）；旧历史/归档保持可追溯；结束汇报当前未提交改动覆盖的 `template_release` 范围与已提交/未提交边界（多补丁合并在一个提交时在提交正文注明覆盖范围）。
 7. **回滚**：如升级失败，使用 git 回退未提交变更或恢复升级前提交；不要删除旧记忆规避问题。
 
 ### 3.1 项目本地化审阅（必做）
@@ -58,7 +58,7 @@ template_release: 1.3.0
 
 - **AGENTS.md 规模**：已有 `AGENTS.md` 非空行接近或超过 150 时，可**按项目上下文选择**：使用 `doc/ai-development-workflow.md`「大型项目精简版 AGENTS 记忆章节（可选）」片段（常驻约束 + 链接 `.memory/README.md`），或在软预警例外下恢复/保留完整模板章节（对需要完整规则常驻的 agent 同样合理）。不要把所有项目都强制压缩；所选方式与原因记录到升级 decision/devlog，超出软预算时按「已知预算例外（INFO）」登记到 `state/verify.md`。
 - **提交规范**：项目已有固定约定时，在 `AGENTS.md` 中只保留项目规范并删除「探测历史」/默认格式冗余；运行期直接执行，不再探测历史提交风格（仅适配阶段一次性确认并写入）。
-- **工具与命令名**：保留项目实际命令名/工具链（`opencode` vs `opencode-cli`、fnm、PowerShell 版本、Go 版本等），不要用模板通用描述覆盖。
+- **工具与命令名**：保留项目实际命令名/工具链（`opencode` vs `opencode-cli`、fnm、PowerShell 版本、Go 版本等），不要用模板通用描述覆盖。若项目将 `markdownlint-cli2`/`lychee` 等质量工具设为必需（缺失 `FAIL`），需同步本地化 `AGENTS.md`/工作流 5.4 的 `SKIP` 示例与本地化脚本中对应的 `-Optional`；模板参考默认把这些工具视为可选。
 - **写入权限**：只保留用户选择的等级与必要摘要，完整 L0–L3/写入决策门/预算链接到 `.memory/README.md`。
 - **项目不变量**：只维护一份（`AGENTS.md`）；`state/verify.md` 只放链接与最小检查命令，不重复长文。
 - **归档/链接检查**：链接检查排除 `.memory/archive/` 作为预期例外（见下文示例）；不为了修链接改写归档原文。
@@ -85,7 +85,7 @@ template_release: 1.3.0
    - `index.md`：按 1.0.0 重新整理为当前状态入口 + 决策表 + 活动 handoff 表（含 task/现场）；历史项可按归档规则处理并登记 `archive/INDEX.md`。
 4. **保留与去重**：旧 `state/verify.md` 只保留检查命令/链接；旧决策/日志/交接的重复历史可保留在归档或原路径并在 `index.md`/归档索引登记，不静默删除；事故/规则如需新增按 1.0.0 模板补记；重命名/移动后扫描 **`.memory/`、`AGENTS.md`、`README.md`、`doc/`** 中指向旧 `decisions/NNNN-*` / 旧扁平 devlog/handoff 的引用并更新（旧路径只允许保留在 `refs`、归档原文或迁移说明中，不作为活动链接；扫描时区分这些位置，避免误报）。
    - 归档旧原型原文后核对与升级前快照一致（如 `git diff`/哈希比对），防止后续模板复制误覆盖归档副本。
-5. **验证与写入版本**：运行 `/memory-audit` 检查结构、链接、索引、版本标记与跨文件引用；人工审查新旧记忆对照；将迁移记录写为一条决策或 devlog；确认通过后再创建 `.memory/VERSION`，写入 `memory_schema: 1.0.0` / `template_release: 1.3.0`（不在迁移前提前写入；如仅按当前参考版本填写，以模板仓库 `.memory/VERSION` 为准）。
+5. **验证与写入版本**：运行 `/memory-audit` 检查结构、链接、索引、版本标记与跨文件引用；人工审查新旧记忆对照；将迁移记录写为一条决策或 devlog；确认通过后再创建 `.memory/VERSION`，写入 `memory_schema: 1.0.0` / `template_release: 1.4.0`（不在迁移前提前写入；如仅按当前参考版本填写，以模板仓库 `.memory/VERSION` 为准）。
 
 ## 5. `/memory-audit` 版本检查
 
@@ -133,8 +133,8 @@ foreach ($f in $files) { if (Test-Path $f) { "{0}: {1} 非空行" -f $f, ((Get-C
 1. 更新 `template/.memory/VERSION` 与根 `.memory/VERSION`（`memory_schema` 仅在格式兼容性变化时改；两处保持一致）。
 2. 更新 `CHANGELOG.md`（版本、日期、意义、兼容性、tag 名）与必要的升级/迁移说明。
 3. 按本仓库 `AGENTS.md` 与 `README.md` 同步根自举文件与 `template/` 对应文件；显式核对根 `docs/ai-development-workflow.md` 与 `template/doc/ai-development-workflow.md`（路径差异除外内容同步）、根与模板 `AGENTS.md`/`.memory/README.md`/`ENVIRONMENT_CHECKLIST.md`/`.opencode/commands/**`/`opencode.json`/`.markdownlint-cli2.jsonc`。
-4. 运行 `markdownlint-cli2`、`lychee --offline`（显式包含活动 `.memory` 文件，归档排除）、占位/边界检索与 `/memory-audit`；如已安装 `betterleaks`，在最前面运行第 10.4 节泄露扫描（缺失可跳过）。
-5. 提交后创建带说明的 Git tag（如 `vX.Y.Z`）；tag 需由维护者在合适时手动 push，不自动 push。
+4. 运行 `markdownlint-cli2`、`lychee --offline`（显式包含活动 `.memory` 文件，归档排除）、占位/边界检索与 `/memory-audit`；如已安装 `betterleaks`，在最前面运行第 10.4 节泄露扫描（缺失可跳过）；默认运行本仓库 `scripts/session-check.ps1`（提交前在 `git add` 暂存后确认暂存区 Betterleaks `PASS`，门禁 `FAIL` 停止；可用 `-StagedOnly` 仅补跑暂存区门禁、`-SummaryOnly` 输出汇总）。
+5. 提交后创建带说明的 Git tag（如 `vX.Y.Z`）；tag 需由维护者在合适时手动 push，不自动 push。发布后用 `git tag -n` 核对每个 `CHANGELOG.md` 版本（含补丁/次要版本）都有对应 annotated tag，缺失时补建本地 tag（同样不自动 push）。
 6. 每个补丁/发布在 `CHANGELOG.md` 附带「目标项目合并矩阵」（见第 7 节示例与 `CHANGELOG.md` 最新补丁条目），列出模板改动文件、变更类型与目标项目建议动作；目标项目按矩阵逐项核对，避免漏改或误覆盖定制。
 
 ## 7. 补丁版本目标项目合并矩阵（示例：1.0.0 → 1.0.1）

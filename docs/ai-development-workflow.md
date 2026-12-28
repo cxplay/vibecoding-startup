@@ -340,7 +340,7 @@ agent 只读汇报状态 → 核对 git/事故 → 用户确认后执行下一�
 > 流程触发点与结果处理以 `AGENTS.md`「会话启动/收尾检查」为权威摘要；本节说明脚本契约与适配建议。
 
 - **默认触发时机**：会话启动完成冷启动读取与 `/resume` 核对后；阶段收尾、切换任务或准备 `/recap` 前；提交前验证阶段（`git add` 暂存后、`git commit` 前）。局部快速迭代可按改动类型只运行针对性单条命令或脚本 `-Skip*` 子集，但最终收尾、切换任务或提交前仍应统一运行脚本核对；同一 `HEAD` 且工作区/暂存区状态未变时可复用当前会话刚跑结果，改动后必须重跑受影响检查。
-- **定位与模式**：`scripts/session-check.ps1` 是默认建议参考、可复制可裁剪，**非核心必需依赖**；无脚本时回退 `AGENTS.md`/`.memory/state/verify.md` 最小命令。项目可按自身实施环境改用 bash/zsh/make 等、拆分为启动/收尾脚本，或为耗时测试/构建提供轻量启动模式与全量提交模式（`lychee` 双扫描用于防漏，可按项目取舍）。
+- **定位与模式**：`scripts/session-check.ps1` 是默认建议参考、可复制可裁剪，**非核心必需依赖**；无脚本时回退 `AGENTS.md`/`.memory/state/verify.md` 最小命令。项目可按自身实施环境改用 bash/zsh/make 等、拆分为启动/收尾脚本，或为耗时测试/构建提供轻量启动模式与全量提交模式（`lychee` 双扫描用于防漏，可按项目取舍）。参考脚本内置 `-StagedOnly`（分批原子提交时只运行暂存区 Betterleaks 门禁，不跑其他全量检查；全量检查仍由无参数调用负责）与 `-SummaryOnly`（默认保持完整输出；开启后完整输出写入系统临时日志并仅打印每项 `PASS`/`FAIL`/`SKIP`、失败项输出末尾与日志路径，临时日志含原始输出请勿提交）。模板参考脚本把 `betterleaks`/`markdownlint-cli2`/`lychee` 作为可选（缺失 `SKIP`）；若项目把质量工具设为必需，请同步本地化 `AGENTS.md`/本节 `SKIP` 示例并在脚本中移除对应 `-Optional`。
 - **建议覆盖的检查**：`git status --short --branch`、`git diff --check`、可选的 Betterleaks 记忆/命令与暂存区扫描（统一 `--redact --no-banner --log-level warn --validate=false --analyze=false` 与 `.betterleaksignore`；PowerShell 暂存区扫描用 `git diff --cached ... | betterleaks stdin --git-diff ...` 直接管道，不要先把 diff 捕获为变量或给 git diff 加 `2>&1`）、`markdownlint-cli2`、`lychee --offline`（活动文档 + 排除 `.memory/archive` 的仓库扫描；项目可按需把 `.memory/rules.md`、`.memory/state/*.md`、`.memory/archive/INDEX.md` 等加入活动列表）、`TODO(project)` 占位检查（排除 `.memory/archive`）；按项目补充测试/构建/类型检查/lint/版本等高频项目命令。发布/部署不纳入只读启动检查；有副作用的测试/构建需用户确认后单独运行，且不得修改受跟踪文件。
 - **状态、退出码与结果处理**：输出 `PASS`/`FAIL`/`SKIP`；缺失的可选工具（`betterleaks`、`markdownlint-cli2`、`lychee`）或主动跳过（如无可扫描内容、`-Skip*`）应 `SKIP` 并说明原因，核心工具缺失或检查失败应 `FAIL`；退出码 `0` 表示无 `FAIL`（可有 `SKIP`），`1` 表示存在 `FAIL`。普通收尾/`/resume`/`/recap` 的 `FAIL` 需记录并处理或在汇报/交接中明确未处理原因（`/recap` 不顺手改业务代码）；**提交/`/commit` 门禁遇到 `FAIL` 一律停止提交**。脚本存在/退出 `0` 不代表所有门禁已覆盖：脚本未覆盖或 `SKIP` 的项目必需测试/配置校验仍需补跑；`-Skip*` 或 `no staged changes` 的 `SKIP` 不能作为最终提交通过依据。脚本只读检查，不自动 commit/push、不自动修复，输出较长时重定向到临时文件并只读汇总行与 FAIL 项，不得复述疑似秘密内容。
 - **使用时机与兜底**：在会话启动 `/resume` 核对后、阶段收尾/切换任务/准备 `/recap` 前与提交前验证阶段默认运行；提交前须在 `git add` 暂存后运行并确认本次暂存区 Betterleaks `PASS`，若因 `no staged changes` 返回 `SKIP` 后又暂存/改动 index 须重跑或按第 10.4 节单独扫描暂存区。脚本不存在/不适用时以 `state/verify.md` 最小命令核对，旧交接验证不能替代本次检查，不因缺少脚本阻塞核心闭环。
@@ -350,7 +350,7 @@ agent 只读汇报状态 → 核对 git/事故 → 用户确认后执行下一�
   pwsh -NoProfile -File scripts/session-check.ps1
   ```
 
-  可选开关（如 `-SkipBetterleaks`、`-SkipGit`）按项目实际脚本定义；Betterleaks 命中时按第 10.4 节处理，不自行放行。项目本地化时把脚本中的 `doc/`、工具检查清单与占位检索路径改成自己的实际路径。
+  可选开关（如 `-SkipBetterleaks`、`-SkipGit`、`-StagedOnly`、`-SummaryOnly`）按项目实际脚本定义；分批原子提交可用 `pwsh -NoProfile -File scripts/session-check.ps1 -StagedOnly` 仅补跑暂存区 Betterleaks 门禁，输出较长时可用 `-SummaryOnly`。Betterleaks 命中时按第 10.4 节处理，不自行放行。项目本地化时把脚本中的 `doc/`、工具检查清单与占位检索路径改成自己的实际路径。
 
 ## 6. 交接文档与任务模型
 

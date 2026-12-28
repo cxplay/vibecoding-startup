@@ -8,13 +8,17 @@
 可选开关：
   -SkipBetterleaks  跳过 Betterleaks 记忆/命令与暂存区扫描
   -SkipGit          跳过 git status 与 git diff --check
+  -StagedOnly       仅运行暂存区 Betterleaks 门禁（用于分批原子提交；不运行其他全量检查）
+  -SummaryOnly      汇总模式：只输出 PASS/FAIL/SKIP 与失败项输出末尾；完整输出写入临时日志并给出路径
 
 退出码：0 = 无 FAIL（可有 SKIP）；1 = 存在 FAIL。
 #>
 [CmdletBinding()]
 param(
     [switch]$SkipBetterleaks,
-    [switch]$SkipGit
+    [switch]$SkipGit,
+    [switch]$StagedOnly,
+    [switch]$SummaryOnly
 )
 
 Set-StrictMode -Version Latest
@@ -23,6 +27,13 @@ $repoRoot = Split-Path -Parent $PSScriptRoot
 $script:Passed = 0
 $script:Failed = 0
 $script:Skipped = 0
+$script:SummaryOnly = [bool]$SummaryOnly
+$script:LogPath = ""
+if ($script:SummaryOnly) {
+    $stamp = Get-Date -Format 'yyyyMMdd-HHmmss-fff'
+    $script:LogPath = Join-Path ([System.IO.Path]::GetTempPath()) ("session-check-{0}.log" -f $stamp)
+    Set-Content -Path $script:LogPath -Value "" -Encoding UTF8
+}
 
 function Write-Result {
     param(
@@ -39,6 +50,53 @@ function Write-Result {
         default { "Gray" }
     }
     Write-Host $line -ForegroundColor $color
+}
+
+function Write-CommandHeader {
+    param([Parameter(Mandatory = $true)][string]$Text)
+    if (-not $script:SummaryOnly) {
+        Write-Host ("> " + $Text) -ForegroundColor DarkGray
+    }
+}
+
+function Add-ToLog {
+    param(
+        [Parameter(Mandatory = $true)][string]$Label,
+        $Output
+    )
+    if (-not $script:SummaryOnly -or $null -eq $Output) { return }
+    $text = ($Output | ForEach-Object { (($_ | Out-String).TrimEnd()) }) -join "`n"
+    Add-Content -Path $script:LogPath -Value ("`n=== [{0}] {1} ===`n{2}" -f (Get-Date -Format 'HH:mm:ss'), $Label, $text) -Encoding UTF8
+}
+
+function Write-CommandOutput {
+    param(
+        [Parameter(Mandatory = $true)][string]$Label,
+        $Output,
+        [bool]$Failed = $false
+    )
+    if ($null -eq $Output) { return }
+    if ($script:SummaryOnly) {
+        Add-ToLog -Label $Label -Output $Output
+        if ($Failed) {
+            $lines = @($Output | ForEach-Object { (($_ | Out-String).TrimEnd()) })
+            $tailCount = 40
+            $tail = if ($lines.Count -gt $tailCount) { $lines[($lines.Count - $tailCount)..($lines.Count - 1)] } else { $lines }
+            Write-Host ("--- {0} 失败输出末尾（最多 {1} 行；完整日志见汇总下方路径）---" -f $Label, $tailCount) -ForegroundColor DarkYellow
+            $tail | ForEach-Object { Write-Host $_ }
+        }
+        return
+    }
+    $Output | ForEach-Object { Write-Host (($_ | Out-String).TrimEnd()) }
+}
+
+function Complete-SessionCheck {
+    if ($script:SummaryOnly -and $script:LogPath) {
+        Write-Host ("完整日志: {0}（临时文件，含命令原始输出，勿提交）" -f $script:LogPath) -ForegroundColor DarkGray
+    }
+    Write-Host ("=== Summary: PASS {0} / FAIL {1} / SKIP {2} ===" -f $script:Passed, $script:Failed, $script:Skipped) -ForegroundColor Cyan
+    if ($script:Failed -gt 0) { exit 1 }
+    exit 0
 }
 
 function Invoke-NativeCheck {
@@ -59,12 +117,10 @@ function Invoke-NativeCheck {
         }
         return
     }
-    Write-Host ("> {0} {1}" -f $Command, ($Arguments -join " ")) -ForegroundColor DarkGray
+    Write-CommandHeader ("{0} {1}" -f $Command, ($Arguments -join " "))
     $output = & $Command @Arguments 2>&1
     $code = $LASTEXITCODE
-    if ($null -ne $output) {
-        $output | ForEach-Object { Write-Host (($_ | Out-String).TrimEnd()) }
-    }
+    Write-CommandOutput -Label $Name -Output $output -Failed ($code -ne 0)
     if ($code -eq 0) {
         Write-Result -Name $Name -Status "PASS"
         $script:Passed++
@@ -84,30 +140,87 @@ function Invoke-PlaceholderCheck {
     $pattern = '<!-- TODO\(project\):'
     $targets = @("AGENTS.md", ".memory", "docs", "ENVIRONMENT_CHECKLIST.md")
     $rgArgs = @("--hidden", "--no-ignore", "-n", $pattern, "--glob", "!.memory/archive/**") + $targets
-    Write-Host ("> rg --hidden --no-ignore -n '$pattern' --glob '!.memory/archive/**' {0}" -f ($targets -join " ")) -ForegroundColor DarkGray
+    Write-CommandHeader ("rg --hidden --no-ignore -n '{0}' --glob '!.memory/archive/**' {1}" -f $pattern, ($targets -join " "))
     $output = & rg @rgArgs 2>&1
     $code = $LASTEXITCODE
     if ($code -eq 1) {
         Write-Result -Name "placeholders" -Status "PASS" -Detail "none"
         $script:Passed++
     } elseif ($code -eq 0) {
-        if ($null -ne $output) {
-            $output | ForEach-Object { Write-Host (($_ | Out-String).TrimEnd()) }
-        }
+        Write-CommandOutput -Label "placeholders" -Output $output -Failed $true
         Write-Result -Name "placeholders" -Status "FAIL" -Detail "unfilled project placeholders"
         $script:Failed++
     } else {
-        if ($null -ne $output) {
-            $output | ForEach-Object { Write-Host (($_ | Out-String).TrimEnd()) }
-        }
+        Write-CommandOutput -Label "placeholders" -Output $output -Failed $true
         Write-Result -Name "placeholders" -Status "FAIL" -Detail "rg error (exit code $code)"
+        $script:Failed++
+    }
+}
+
+function Invoke-BetterleaksStagedCheck {
+    param([switch]$RequireGit)
+    if ($SkipBetterleaks) {
+        Write-Result -Name "betterleaks (staged)" -Status "SKIP" -Detail "-SkipBetterleaks"
+        $script:Skipped++
+        return
+    }
+    if (-not (Get-Command betterleaks -ErrorAction SilentlyContinue)) {
+        Write-Result -Name "betterleaks (staged)" -Status "SKIP" -Detail "not installed (optional)"
+        $script:Skipped++
+        return
+    }
+    $git = Get-Command git -ErrorAction SilentlyContinue
+    if (-not $git) {
+        if ($RequireGit) {
+            Write-Result -Name "betterleaks (staged)" -Status "FAIL" -Detail "command not found: git"
+            $script:Failed++
+        } else {
+            Write-Result -Name "betterleaks (staged)" -Status "SKIP" -Detail "git not available"
+            $script:Skipped++
+        }
+        return
+    }
+    & git diff --cached --quiet 2>$null
+    $stagedCode = $LASTEXITCODE
+    if ($stagedCode -eq 0) {
+        Write-Result -Name "betterleaks (staged)" -Status "SKIP" -Detail "no staged changes"
+        $script:Skipped++
+        return
+    }
+    if ($stagedCode -ne 1) {
+        Write-Result -Name "betterleaks (staged)" -Status "FAIL" -Detail "git diff --cached --quiet exit code $stagedCode"
+        $script:Failed++
+        return
+    }
+    $stagedArgs = @("stdin", "--git-diff", "--redact", "--no-banner", "--log-level", "warn", "--validate=false", "--analyze=false")
+    if (Test-Path ".betterleaksignore") {
+        $stagedArgs += @("--ignore-file", ".betterleaksignore")
+    }
+    Write-CommandHeader ("git diff --cached ... | betterleaks {0}" -f ($stagedArgs -join " "))
+    # 直接管道传递；不要给 git diff 加 2>&1（PowerShell 会改写对象流导致 diff 头部语法异常），也不要先捕获到变量再重放
+    $scanOutput = & git diff --cached --no-ext-diff --no-textconv --no-color --src-prefix=a/ --dst-prefix=b/ | & betterleaks @stagedArgs 2>&1
+    $scanCode = $LASTEXITCODE
+    Write-CommandOutput -Label "betterleaks (staged)" -Output $scanOutput -Failed ($scanCode -ne 0)
+    if ($scanCode -eq 0) {
+        Write-Result -Name "betterleaks (staged)" -Status "PASS"
+        $script:Passed++
+    } else {
+        Write-Result -Name "betterleaks (staged)" -Status "FAIL" -Detail "exit code $scanCode (see workflow 10.4 for acceptable strings)"
         $script:Failed++
     }
 }
 
 Push-Location $repoRoot
 try {
-    Write-Host "=== session check (vibecoding-startup) ===" -ForegroundColor Cyan
+    $modeSuffix = ""
+    if ($StagedOnly) { $modeSuffix += " / staged only" }
+    if ($SummaryOnly) { $modeSuffix += " / summary only" }
+    Write-Host ("=== session check (vibecoding-startup{0}) ===" -f $modeSuffix) -ForegroundColor Cyan
+
+    if ($StagedOnly) {
+        Invoke-BetterleaksStagedCheck -RequireGit
+        Complete-SessionCheck
+    }
 
     if ($SkipGit) {
         Write-Result -Name "git status" -Status "SKIP" -Detail "-SkipGit"
@@ -119,12 +232,10 @@ try {
             Write-Result -Name "git status" -Status "FAIL" -Detail "command not found: git"
             $script:Failed++
         } else {
-            Write-Host "> git status --short --branch" -ForegroundColor DarkGray
+            Write-CommandHeader "git status --short --branch"
             $statusOutput = & git status --short --branch 2>&1
             $statusCode = $LASTEXITCODE
-            if ($null -ne $statusOutput) {
-                $statusOutput | ForEach-Object { Write-Host ([string]$_) }
-            }
+            Write-CommandOutput -Label "git status" -Output $statusOutput -Failed ($statusCode -ne 0)
             if ($statusCode -eq 0) {
                 Write-Result -Name "git status" -Status "PASS"
                 $script:Passed++
@@ -132,11 +243,11 @@ try {
                 Write-Result -Name "git status" -Status "FAIL" -Detail "exit code $statusCode"
                 $script:Failed++
             }
-            Write-Host "> git diff --check" -ForegroundColor DarkGray
+            Write-CommandHeader "git diff --check"
             $diffCheckOutput = & git diff --check 2>&1
             $diffCheckCode = $LASTEXITCODE
             if ($null -ne $diffCheckOutput -and $diffCheckCode -ne 0) {
-                $diffCheckOutput | ForEach-Object { Write-Host ([string]$_) }
+                Write-CommandOutput -Label "git diff --check" -Output $diffCheckOutput -Failed $true
             }
             if ($diffCheckCode -eq 0) {
                 Write-Result -Name "git diff --check" -Status "PASS"
@@ -150,53 +261,19 @@ try {
 
     if ($SkipBetterleaks) {
         Write-Result -Name "betterleaks (memory/commands)" -Status "SKIP" -Detail "-SkipBetterleaks"
-        Write-Result -Name "betterleaks (staged)" -Status "SKIP" -Detail "-SkipBetterleaks"
-        $script:Skipped += 2
+        $script:Skipped++
+        Invoke-BetterleaksStagedCheck
     } elseif (-not (Get-Command betterleaks -ErrorAction SilentlyContinue)) {
         Write-Result -Name "betterleaks (memory/commands)" -Status "SKIP" -Detail "not installed (optional)"
-        Write-Result -Name "betterleaks (staged)" -Status "SKIP" -Detail "not installed (optional)"
-        $script:Skipped += 2
+        $script:Skipped++
+        Invoke-BetterleaksStagedCheck
     } else {
         $scanArgs = @("fs", ".memory", ".opencode/commands", "--redact", "--no-banner", "--log-level", "warn", "--validate=false", "--analyze=false")
         if (Test-Path ".betterleaksignore") {
             $scanArgs += @("--ignore-file", ".betterleaksignore")
         }
         Invoke-NativeCheck -Name "betterleaks (memory/commands)" -Command "betterleaks" -Arguments $scanArgs
-
-        $git = Get-Command git -ErrorAction SilentlyContinue
-        if (-not $git) {
-            Write-Result -Name "betterleaks (staged)" -Status "SKIP" -Detail "git not available"
-            $script:Skipped++
-        } else {
-            & git diff --cached --quiet 2>$null
-            $stagedCode = $LASTEXITCODE
-            if ($stagedCode -eq 0) {
-                Write-Result -Name "betterleaks (staged)" -Status "SKIP" -Detail "no staged changes"
-                $script:Skipped++
-            } elseif ($stagedCode -ne 1) {
-                Write-Result -Name "betterleaks (staged)" -Status "FAIL" -Detail "git diff --cached --quiet exit code $stagedCode"
-                $script:Failed++
-            } else {
-                $stagedArgs = @("stdin", "--git-diff", "--redact", "--no-banner", "--log-level", "warn", "--validate=false", "--analyze=false")
-                if (Test-Path ".betterleaksignore") {
-                    $stagedArgs += @("--ignore-file", ".betterleaksignore")
-                }
-                Write-Host ("> git diff --cached ... | betterleaks {0}" -f ($stagedArgs -join " ")) -ForegroundColor DarkGray
-                # 直接管道传递；不要给 git diff 加 2>&1（PowerShell 会改写对象流导致 diff 头部语法异常），也不要先捕获到变量再重放
-                $scanOutput = & git diff --cached --no-ext-diff --no-textconv --no-color --src-prefix=a/ --dst-prefix=b/ | & betterleaks @stagedArgs 2>&1
-                $scanCode = $LASTEXITCODE
-                if ($null -ne $scanOutput) {
-                    $scanOutput | ForEach-Object { Write-Host (($_ | Out-String).TrimEnd()) }
-                }
-                if ($scanCode -eq 0) {
-                    Write-Result -Name "betterleaks (staged)" -Status "PASS"
-                    $script:Passed++
-                } else {
-                    Write-Result -Name "betterleaks (staged)" -Status "FAIL" -Detail "exit code $scanCode (see workflow 10.4 for acceptable strings)"
-                    $script:Failed++
-                }
-            }
-        }
+        Invoke-BetterleaksStagedCheck
     }
 
     Invoke-NativeCheck -Name "markdownlint-cli2" -Command "markdownlint-cli2" -Optional
@@ -215,9 +292,7 @@ try {
 
     Invoke-PlaceholderCheck
 
-    Write-Host ("=== Summary: PASS {0} / FAIL {1} / SKIP {2} ===" -f $script:Passed, $script:Failed, $script:Skipped) -ForegroundColor Cyan
-    if ($script:Failed -gt 0) { exit 1 }
-    exit 0
+    Complete-SessionCheck
 } finally {
     Pop-Location
 }
