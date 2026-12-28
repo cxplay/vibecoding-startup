@@ -9,6 +9,7 @@
 - 升级执行者默认不自动 `git commit`/`git push`；由用户审阅后按项目规范在升级分支提交（不 push）。**连续补丁升级**时建议每个补丁验证通过后提交一次；若用户选择合并提交，在升级 decision/devlog 中写明覆盖的 `template_release` 范围（如 `1.0.0 → 1.0.2`）。**升级结束汇报时应说明当前未提交改动覆盖的 `template_release` 范围（如 `1.0.1 → 1.0.3`）及已提交/未提交边界**，方便用户决定是否一次提交；若一次提交包含多个补丁，提交正文注明覆盖范围。临时升级文档/反馈文档不纳入提交，由用户决定保留或删除。
 - 归档原文保持原样（相对链接可能断链，不改写归档原文），归档副本防止被后续模板复制覆盖。
 - 详细步骤见下文；项目已有成熟约定（提交规范、工具链、较长 AGENTS 等）时按本文「项目本地化审阅」优先保留项目约定。
+- **AI 辅助升级**：可以把上游公开地址 `https://github.com/cxplay/vibecoding-startup` 与上游 README「升级（推荐交给 agent）」提示交给目标项目 agent，让它读取上游 `template/.memory/VERSION`、`CHANGELOG.md` 与本文，先只读汇报升级方案（含从当前版本到目标版本的全部中间合并矩阵），经用户确认后按矩阵语义合并；默认不自动 commit/push，只使用上游 `template/` 产物，不复制上游根 `.memory/`/`LICENSE*`/`docs/` 等非模板文件，不猜测 `memory_schema` 迁移，并保留目标项目写入权限等级与本地化。
 
 ## 1. 版本概念
 
@@ -46,10 +47,10 @@ template_release: 1.4.0
 3. **按主要版本处理**：
    - 同一 major：按 changelog 合并模板文档/命令/配置/规则；保留目标项目自定义内容；不要覆盖已有历史记忆。
    - major 变化：按对应迁移指南逐项处理结构/字段/命名迁移，确认无误后再更新 `memory_schema`。
-   - 当前 `/memory-audit` 支持的 `memory_schema` 为 `1.x`（当前模板发布 1.4.0，`memory_schema` 1.0.0）；遇到更高 major 或无法识别的格式应停止升级并询问维护者，不猜测迁移。
+   - 当前 `/memory-audit` 支持的 `memory_schema` 为 `1.x`（当前模板发布 1.4.0，`memory_schema` 1.0.0；`[Unreleased]` 未发布变更暂不升级 `template_release`）；遇到更高 major 或无法识别的格式应停止升级并询问维护者，不猜测迁移。
 4. **手动合并**：`AGENTS.md`、`.memory/README.md`、`opencode.json`、命令与检查清单可能与目标项目已有定制冲突，需人工合并；不得盲目覆盖。升级过程中的编辑/验证由执行者完成；**默认不自动 `git commit`/`git push`**：由用户审阅改动后，按项目提交规范在升级分支显式暂存并提交（若用户明确要求执行者提交，也只在升级分支按项目规范提交，不 push）。
 5. **更新版本标记**：完成结构迁移并通过验证后，再创建/更新 `.memory/VERSION`（`memory_schema` 与 `template_release` 同步为目标版本；迁移前不要提前写入 1.0 的 `VERSION`）。`template_release` 只记录最近一次升级所依据的模板版本。
-6. **验证与记录**：运行 `/memory-audit`、`markdownlint-cli2`、`lychee --offline` 与占位检索（如有）；如已安装 `betterleaks`，按工作流第 10.4 节先运行泄露扫描（可接受字串由用户确认后最小范围处理，缺失可跳过）；若目标项目已有本地化 `scripts/session-check.ps1`，在 `git add` 暂存后运行并确认暂存区 Betterleaks 为 `PASS`（`SKIP` 说明原因，门禁 `FAIL` 停止；无脚本时用 `state/verify.md` 最小命令兜底；分批原子提交可用 `-StagedOnly` 仅补跑暂存区门禁）；将升级决策写入 `.memory/decisions/`（或按项目规则记录 devlog/handoff）；旧历史/归档保持可追溯；结束汇报当前未提交改动覆盖的 `template_release` 范围与已提交/未提交边界（多补丁合并在一个提交时在提交正文注明覆盖范围）。
+6. **验证与记录**：运行 `/memory-audit`、`markdownlint-cli2`、`lychee --offline` 与占位检索（如有）；如已安装 `betterleaks`，按工作流第 10.4 节先运行泄露扫描（可接受字串由用户确认后最小范围处理，缺失可跳过）；若目标项目已有本地化 `scripts/session-check.ps1`，在 `git add` 暂存后运行并确认暂存区 Betterleaks 为 `PASS`（`SKIP` 说明原因，门禁 `FAIL` 停止；无脚本时用 `state/verify.md` 最小命令兜底；分批原子提交可用 `-StagedOnly` 仅补跑暂存区门禁）；按目标项目记忆写入权限等级记录升级结论（L0 仅提醒；L1 确认后写；L2 下 `decisions/` 正式条目需用户确认、未确认候选写入 `state/pending.md`；L3 按路由自动写入并汇报；`devlog/`/`handoff/` 按等级记录）；旧历史/归档保持可追溯；结束汇报当前未提交改动覆盖的 `template_release` 范围与已提交/未提交边界（多补丁合并在一个提交时在提交正文注明覆盖范围）。
 7. **回滚**：如升级失败，使用 git 回退未提交变更或恢复升级前提交；不要删除旧记忆规避问题。
 
 ### 3.1 项目本地化审阅（必做）
@@ -85,7 +86,7 @@ template_release: 1.4.0
    - `index.md`：按 1.0.0 重新整理为当前状态入口 + 决策表 + 活动 handoff 表（含 task/现场）；历史项可按归档规则处理并登记 `archive/INDEX.md`。
 4. **保留与去重**：旧 `state/verify.md` 只保留检查命令/链接；旧决策/日志/交接的重复历史可保留在归档或原路径并在 `index.md`/归档索引登记，不静默删除；事故/规则如需新增按 1.0.0 模板补记；重命名/移动后扫描 **`.memory/`、`AGENTS.md`、`README.md`、`doc/`** 中指向旧 `decisions/NNNN-*` / 旧扁平 devlog/handoff 的引用并更新（旧路径只允许保留在 `refs`、归档原文或迁移说明中，不作为活动链接；扫描时区分这些位置，避免误报）。
    - 归档旧原型原文后核对与升级前快照一致（如 `git diff`/哈希比对），防止后续模板复制误覆盖归档副本。
-5. **验证与写入版本**：运行 `/memory-audit` 检查结构、链接、索引、版本标记与跨文件引用；人工审查新旧记忆对照；将迁移记录写为一条决策或 devlog；确认通过后再创建 `.memory/VERSION`，写入 `memory_schema: 1.0.0` / `template_release: 1.4.0`（不在迁移前提前写入；如仅按当前参考版本填写，以模板仓库 `.memory/VERSION` 为准）。
+5. **验证与写入版本**：运行 `/memory-audit` 检查结构、链接、索引、版本标记与跨文件引用；人工审查新旧记忆对照；将迁移记录写为一条决策或 devlog；确认通过后再创建 `.memory/VERSION`，写入 `memory_schema: 1.0.0` / `template_release: 1.4.0`（不在迁移前提前写入；如仅按当前参考版本填写，以上游 `template/.memory/VERSION` 为准，并核对与根 `.memory/VERSION` 一致）。
 
 ## 5. `/memory-audit` 版本检查
 
@@ -134,7 +135,7 @@ foreach ($f in $files) { if (Test-Path $f) { "{0}: {1} 非空行" -f $f, ((Get-C
 2. 更新 `CHANGELOG.md`（版本、日期、意义、兼容性、tag 名）与必要的升级/迁移说明。
 3. 按本仓库 `AGENTS.md` 与 `README.md` 同步根自举文件与 `template/` 对应文件；显式核对根 `docs/ai-development-workflow.md` 与 `template/doc/ai-development-workflow.md`（路径差异除外内容同步）、根与模板 `AGENTS.md`/`.memory/README.md`/`ENVIRONMENT_CHECKLIST.md`/`.opencode/commands/**`/`opencode.json`/`.markdownlint-cli2.jsonc`。
 4. 运行 `markdownlint-cli2`、`lychee --offline`（显式包含活动 `.memory` 文件，归档排除）、占位/边界检索与 `/memory-audit`；如已安装 `betterleaks`，在最前面运行第 10.4 节泄露扫描（缺失可跳过）；默认运行本仓库 `scripts/session-check.ps1`（提交前在 `git add` 暂存后确认暂存区 Betterleaks `PASS`，门禁 `FAIL` 停止；可用 `-StagedOnly` 仅补跑暂存区门禁、`-SummaryOnly` 输出汇总）。
-5. 提交后创建带说明的 Git tag（如 `vX.Y.Z`）；tag 需由维护者在合适时手动 push，不自动 push。发布后用 `git tag -n` 核对每个 `CHANGELOG.md` 版本（含补丁/次要版本）都有对应 annotated tag，缺失时补建本地 tag（同样不自动 push）。
+5. 提交后创建带说明的 Git tag（如 `vX.Y.Z`）；tag 需由维护者在合适时手动 push，不自动 push。发布后用 `git tag -n` 核对每个 `CHANGELOG.md` 版本（含补丁/次要版本）都有对应 annotated tag，缺失时补建本地 tag（同样不自动 push）。推送 `vX.Y.Z` tag 后，`.github/workflows/release.yml` 会自动校验 tag 与根/模板 `.memory/VERSION` 一致，并从 `CHANGELOG.md` 提取对应 `## [X.Y.Z]` 小节创建/更新 GitHub Release（附完整 CHANGELOG 链接）；release notes 只维护 `CHANGELOG.md` 单一来源，无需重复编写；若版本不一致或缺少对应小节，工作流失败且不发布 Release。
 6. 每个补丁/发布在 `CHANGELOG.md` 附带「目标项目合并矩阵」（见第 7 节示例与 `CHANGELOG.md` 最新补丁条目），列出模板改动文件、变更类型与目标项目建议动作；目标项目按矩阵逐项核对，避免漏改或误覆盖定制。
 
 ## 7. 补丁版本目标项目合并矩阵（示例：1.0.0 → 1.0.1）

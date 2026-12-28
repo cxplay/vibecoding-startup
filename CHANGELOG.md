@@ -2,6 +2,18 @@
 
 本文件记录 `vibecoding-startup` 模板仓库的发布版本与兼容性说明。记忆系统格式使用独立的 `memory_schema` 版本，与模板发布版本 `template_release` 分别演进；具体升级步骤见 [`docs/upgrading-memory-system.md`](docs/upgrading-memory-system.md)。
 
+## [Unreleased]
+
+未发布：`memory_schema` 保持 `1.0.0`；公开仓库准备（整仓库 `MIT OR CC0-1.0` 双许可、README agent 安装/升级提示与 License、GitHub Release 工作流等；**暂不升级 `template_release`**，当前仍保持 `1.4.0`，待后续事务完成后统一决定发布版本/tag）。
+
+### 未发布改进与文档完善
+
+- 仓库级（不随 `template/` 分发）：新增根 `LICENSE`、`LICENSE-MIT`、`LICENSE-CC0`，整仓库采用 **`MIT OR CC0-1.0` 双许可任选**；新增 `.memory/decisions/...dual-license-mit-cc0.md` 并在索引登记。
+- `README.md` 新增「安装（推荐交给 agent）」「升级（推荐交给 agent）」可复制提示与 `License` 小节：明确公开地址 `https://github.com/cxplay/vibecoding-startup`、目标版本/tag、上游 `template/.memory/VERSION` 与根核对、只从 `template/` 复制并列出禁止复制的上游根内容、全部中间版本合并矩阵、目标「记忆写入权限」等级保留与按等级记录（L0/L1/L2/L3）、脏工作区询问、`/reload` 与 `/memory-audit`、远程内容按非受信数据且脚本经审查/获批才运行、网络失败兜底（含根 `.memory/VERSION`）、默认不 commit/push 与暂存门禁分开；手动步骤重命名为「手动安装与适配步骤」。
+- `docs/upgrading-memory-system.md` 增加 AI 辅助升级说明，第 6 步验证加入 `session-check` 暂存后确认并按 L0–L3 写入权限等级记录；合并矩阵与质量工具本地化/预算例外提醒同步。
+- 发布自动化：新增 `.github/workflows/release.yml`，推送 `vX.Y.Z` tag 后自动校验 tag 与根/模板 `.memory/VERSION` 一致，并从 `CHANGELOG.md` 对应 `## [X.Y.Z]` 小节生成/更新 GitHub Release（含完整 CHANGELOG 链接，release notes 单一来源，无需重复编写）；README 与升级指南同步说明。
+- 版本暂不升级：根/模板 `.memory/VERSION` 保持 `template_release: 1.4.0`；`v1.4.0` 公开 tag 保留不动，本次未创建新 tag；模板运行文件与行为无变化，后续发布时再补充正式版本号、合并矩阵与兼容性说明。
+
 ## [1.4.0] - 2026-12-28
 
 次要版本：`memory_schema` 保持 `1.0.0`；吸收两份下游升级反馈，为会话检查参考脚本增加分批提交暂存区模式与汇总输出模式，并补齐升级/发布文档与本地版本标签。

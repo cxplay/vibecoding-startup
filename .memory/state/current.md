@@ -1,6 +1,6 @@
 # 当前状态
 
-> 最近更新：2026-12-28（模板 1.4.0）
+> 最近更新：2026-12-28（模板 1.4.0 + [Unreleased] 公开准备）
 
 ## 项目现状
 
@@ -12,4 +12,4 @@
 
 - 任务：template-maintenance
 - 活动交接：.memory/handoffs/2026/12/20261228-template-memory-bootstrap.md
-- 摘要：当前模板发布 1.4.0（`memory_schema` 仍为 1.0.0）：在 1.1.x Betterleaks 可选泄露扫描/静默/裸 SemVer、1.2.x 会话脚本 `scripts/session-check.ps1`、1.3.0 会话检查显著性与暂存后提交门禁基础上，吸收两份下游反馈新增 `-StagedOnly`（分批提交仅补跑暂存区 Betterleaks 门禁）与 `-SummaryOnly`（完整日志写临时文件、仅输出汇总与失败末尾），同步升级指南/合并矩阵/质量工具本地化口径，并补建缺失本地 annotated tags `v1.1.0`–`v1.3.0`；后续继续按真实试用反馈迭代、继任演练与可选审计脚本化验证。
+- 摘要：当前模板发布 1.4.0（`memory_schema` 仍为 1.0.0）：1.1.x–1.4.0 已包含 Betterleaks 可选泄露扫描/静默/裸 SemVer、会话脚本 `-StagedOnly`/`-SummaryOnly`、会话检查显著性与暂存后提交门禁及已发布 tags `v1.1.0`–`v1.4.0`；`CHANGELOG.md` `[Unreleased]` 记录公开仓库准备变更（整仓库 `MIT OR CC0-1.0` 双许可 `LICENSE*`、README agent 安装/升级提示与 License、升级指南 AI 辅助升级、`.github/workflows/release.yml` 自动从 CHANGELOG 小节发布 GitHub Release），暂不升级 `template_release`（保持 1.4.0，未创建新 tag），待后续统一发布；后续继续按真实试用反馈迭代、继任演练与可选审计脚本化验证。

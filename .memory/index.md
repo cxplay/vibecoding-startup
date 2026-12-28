@@ -28,6 +28,7 @@
 | 2026-12-28 | 20261228-ai-curates-not-invents-history | 记忆系统哲学原则：AI 整理知识但不擅自创造历史 | accepted | [`decisions/2026/12/20261228-ai-curates-not-invents-history.md`](decisions/2026/12/20261228-ai-curates-not-invents-history.md) |
 | 2026-12-28 | 20261228-ai-makes-knowledge-preservation-affordable | 记忆系统哲学背景：生成式 AI 让持续保存创造过程知识足够廉价 | accepted | [`decisions/2026/12/20261228-ai-makes-knowledge-preservation-affordable.md`](decisions/2026/12/20261228-ai-makes-knowledge-preservation-affordable.md) |
 | 2026-12-28 | 20261228-betterleaks-leak-scanning | 以 Betterleaks v2+ 为唯一模板工具基线的可选泄露扫描与可接受字串处理 | accepted | [`decisions/2026/12/20261228-betterleaks-leak-scanning.md`](decisions/2026/12/20261228-betterleaks-leak-scanning.md) |
+| 2026-12-28 | 20261228-dual-license-mit-cc0 | 模板仓库采用 MIT OR CC0-1.0 整仓库双许可 | accepted | [`decisions/2026/12/20261228-dual-license-mit-cc0.md`](decisions/2026/12/20261228-dual-license-mit-cc0.md) |
 
 ## 会话交接（handoffs/）
 

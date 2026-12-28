@@ -1,0 +1,84 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - "v*.*.*"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout tag
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Validate version and build release notes from CHANGELOG.md
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          tag="${GITHUB_REF_NAME}"
+          if [[ ! "$tag" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "::error::Tag '$tag' is not a stable vX.Y.Z tag; refusing to publish release."
+            exit 1
+          fi
+
+          version="${tag#v}"
+          root_version="$(sed -n 's/^template_release:[[:space:]]*//p' .memory/VERSION | tr -d '\r' | head -n 1)"
+          template_version="$(sed -n 's/^template_release:[[:space:]]*//p' template/.memory/VERSION | tr -d '\r' | head -n 1)"
+          if [[ "$root_version" != "$version" || "$template_version" != "$version" ]]; then
+            echo "::error::Tag version '$version' does not match .memory/VERSION (root='$root_version', template='$template_version')."
+            exit 1
+          fi
+
+          # Extract only the matching "## [X.Y.Z]" section from CHANGELOG.md so
+          # release notes stay single-sourced in CHANGELOG.md (no duplicate copy).
+          awk -v ver="$version" '
+            index($0, "## [" ver "]") == 1 {
+              if (started) exit
+              started = 1
+              found = 1
+              next
+            }
+            started && /^## \[/ { exit }
+            started { print }
+            END { if (!found) exit 2 }
+          ' CHANGELOG.md > release-notes.md
+
+          if ! grep -q '[^[:space:]]' release-notes.md; then
+            echo "::error::CHANGELOG.md has no non-empty '## [$version]' section."
+            exit 1
+          fi
+
+          {
+            echo
+            echo "---"
+            echo
+            echo "**Full changelog:** https://github.com/${GITHUB_REPOSITORY}/blob/${tag}/CHANGELOG.md"
+            echo
+            echo "**All releases:** https://github.com/${GITHUB_REPOSITORY}/releases"
+          } >> release-notes.md
+
+      - name: Create or update GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          tag="${GITHUB_REF_NAME}"
+          if gh release view "$tag" >/dev/null 2>&1; then
+            gh release edit "$tag" --title "$tag" --notes-file release-notes.md --latest
+          else
+            gh release create "$tag" --verify-tag --title "$tag" --notes-file release-notes.md --latest
+          fi

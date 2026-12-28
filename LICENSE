@@ -1,0 +1,23 @@
+Copyright (c) 2026 cxplay
+
+SPDX-License-Identifier: MIT OR CC0-1.0
+
+Except where otherwise noted, this repository and all files within it
+(including the `template/` directory, documentation, configuration, and
+scripts) are dual-licensed under your choice of either of the following
+licenses:
+
+1. The MIT License (see `LICENSE-MIT`); or
+2. CC0 1.0 Universal (see `LICENSE-CC0`).
+
+You may choose either license at your option. You do not need to comply with
+both licenses; the obligations of the license you did not choose do not apply.
+
+Third-party tools referenced or invoked by this repository (for example
+OpenCode, Betterleaks, markdownlint-cli2, lychee, ripgrep, and Git) are not
+included in this repository and remain under their own respective licenses.
+CC0 1.0 Universal does not grant trademark or patent rights, and the MIT
+License contains no express patent grant.
+
+See README.md "License" section for scope, template-copy notice, and
+contribution terms.
