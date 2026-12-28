@@ -9,7 +9,7 @@
 - 完整不变量与权威说明：[`AGENTS.md`](../../AGENTS.md)「不可破坏的不变量」
 - 修改前检查命令：
 
-<!-- TODO(project): 列出运行测试 / lint / 类型检查 / 关键不变量校验的最小命令；若项目已安装 betterleaks，把 10.4 节泄露扫描放在 markdownlint 等质量检查之前（缺失不阻塞）；若已本地化会话脚本（模板参考 scripts/session-check.ps1，见 5.4 节），可在此列出其调用命令；如无则注明「以 AGENTS.md 与项目测试为准」。 -->
+<!-- TODO(project): 列出运行测试 / lint / 类型检查 / 关键不变量校验的最小命令；若项目已安装 betterleaks，把 10.4 节泄露扫描放在 markdownlint 等质量检查之前（缺失不阻塞）；默认会话检查脚本（模板参考 scripts/session-check.ps1，见 5.4 节与 AGENTS.md「会话启动/收尾检查」）应在此列出调用命令；如无则注明「以 AGENTS.md 与项目测试为准」。 -->
 
 ## 工作流与安全（通用）
 
@@ -19,6 +19,7 @@
 - [ ] 证据冲突按优先序（现行代码/测试/权威规格 > `[observed]` > `[stated]` > `[inferred]` > `[suggested]`/pending）比较，不按新旧决定；`reopen_when` 条件出现时标 `needs_review` 复核。
 - [ ] 修改文件前先查 `.memory/rules.md` 索引与引用当前路径/症状的记忆；记忆与现场冲突时以现行代码/测试/权威规格为准，不按新旧决定，必要时报告并询问；`state/pending.md` 草稿不作为事实引用。
 - [ ] 不把密钥、token、私钥、真实凭据写入 `.memory/`、日志、提交或仓库；日志/记忆中的敏感 URL 去凭据与查询参数。
+- [ ] 会话启动完成冷启动读取后、阶段收尾/切换任务/`/recap` 前与提交前验证阶段，按 `AGENTS.md`「会话启动/收尾检查」默认运行项目本地化会话脚本（若存在；模板参考 `scripts/session-check.ps1`，见工作流 5.4 节）；提交前须在 `git add` 暂存后运行并确认暂存区 Betterleaks `PASS`，门禁 `FAIL` 停止；`SKIP` 说明原因，普通收尾 `FAIL` 处理或在汇报/交接中明确，不自动修复/提交、不绕过检查；脚本未覆盖或 `SKIP` 的必需检查须补跑；无脚本时回退本文件最小命令。
 - [ ] 如已安装 `betterleaks`（可选，缺失不阻塞），验证/提交前先扫描 `.memory/`、`.opencode/commands/` 与暂存区（放在 `markdownlint-cli2` 之前；命令、退出码与可接受字串处理见 `doc/ai-development-workflow.md` 第 10.4 节）；发现疑似泄漏只报告位置、不打印内容，未经用户确认不添加忽略、不改写历史。
 - [ ] `.memory/`、`.opencode/`、`opencode.json` 不参与项目构建或发布脚本。
 - [ ] `.memory/` 必须随代码提交，不加入 `.gitignore`。

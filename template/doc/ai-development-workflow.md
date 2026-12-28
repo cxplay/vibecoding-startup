@@ -151,6 +151,11 @@ ENVIRONMENT_CHECKLIST.md           环境只读检查清单
 
 当前等级：L2（用户按习惯选择 L0–L3；完整定义与优先级见 `.memory/README.md`「写入权限等级」）。
 
+## 会话启动/收尾检查
+
+- 若项目已本地化 `scripts/session-check.ps1`（其他 shell 可等价实现），在会话启动读取后、收尾/切换任务或准备 `/recap` 前、提交前验证阶段默认运行；局部快速迭代可跑针对性单条命令或 `-Skip*` 子集，最终收尾/提交前仍统一核对。
+- `PASS`/`FAIL`/`SKIP` 中 `SKIP` 说明原因、`FAIL` 处理或在汇报/交接中明确（提交/`/commit` 门禁 `FAIL` 一律停止提交）；同一 `HEAD`/工作区/暂存区未变可复用刚跑结果；无脚本回退 `state/verify.md` 最小命令；脚本只读，不自动 commit/push/修复。完整约定见 `AGENTS.md`「会话启动/收尾检查」与工作流 5.4 节。
+
 ## Agent 记忆（`.memory/`）
 
 - 仅用户显式 `/remember`、`/checkpoint`、`/recap`，或按所选写入等级授权时才写；默认不写；写入前过写入决策门，来源标签不洗白。
@@ -195,7 +200,7 @@ ENVIRONMENT_CHECKLIST.md           环境只读检查清单
 ```
 
 - 触发：用户可显式 `/recap`；在 L2/L3 等级下，agent 也可在上下文临近/会话结束/任务切换等触发点自动执行并汇报。
-- 做什么：读取 `state/current.md`、`state/verify.md`、`state/open-issues.md`、`state/pending.md` 未处理摘要、`rules.md` 顶部索引表与相关 active incident，核对 `git status` / `git log`，确定/沿用 `task` slug，按 `handoffs/TEMPLATE.md` 在 `.memory/handoffs/YYYY/MM/YYYYMMDD-<slug>.md` 写出自包含交接文档（不覆写已有文件，冲突加 `-2` 等后缀；仅同一 `(task, branch, worktree)` 现场的旧 active 交接标 `status: superseded` + `superseded-by`，确保每个现场只有一份 active），如有新的已验证结论则新建单主题 devlog（不凑数；`date`/`title`/`status`/`last_verified`/`task`/`cues`/`refs`），L2 下把未确认的决策/规则/事故候选按 `state/pending.md` 格式写入（`<type>`、`proposal_status: pending`、独立 `evidence_source`、创建日期、范围/证据/建议落点；不丢失也不直接提升），L3 下按模板直接更新 decisions/rules/incidents，补未决问题/关联事故；更新 `index.md`（决策表 + 活动交接表含 `(task, 现场)` 列），并更新 `state/current.md`「最近更新」与「当前焦点」指针。不要默认加载整个 `.memory/` 或 `archive/`。
+- 做什么：读取 `state/current.md`、`state/verify.md`、`state/open-issues.md`、`state/pending.md` 未处理摘要、`rules.md` 顶部索引表与相关 active incident，核对 `git status` / `git log`，确定/沿用 `task` slug；收尾前按 `AGENTS.md`「会话启动/收尾检查」默认先运行项目本地化会话检查脚本（若存在；同一 `HEAD`/工作区/暂存区未变可复用本会话刚跑结果），把 `PASS`/`FAIL`/`SKIP` 汇总、`SKIP` 原因与未处理 `FAIL` 写入交接验证情况；`/recap` 不顺手修复项目代码/配置，`FAIL` 写入交接「未决问题/风险」并提示用户。然后按 `handoffs/TEMPLATE.md` 在 `.memory/handoffs/YYYY/MM/YYYYMMDD-<slug>.md` 写出自包含交接文档（不覆写已有文件，冲突加 `-2` 等后缀；仅同一 `(task, branch, worktree)` 现场的旧 active 交接标 `status: superseded` + `superseded-by`，确保每个现场只有一份 active），如有新的已验证结论则新建单主题 devlog（不凑数；`date`/`title`/`status`/`last_verified`/`task`/`cues`/`refs`），L2 下把未确认的决策/规则/事故候选按 `state/pending.md` 格式写入（`<type>`、`proposal_status: pending`、独立 `evidence_source`、创建日期、范围/证据/建议落点；不丢失也不直接提升），L3 下按模板直接更新 decisions/rules/incidents，补未决问题/关联事故；更新 `index.md`（决策表 + 活动交接表含 `(task, 现场)` 列），并更新 `state/current.md`「最近更新」与「当前焦点」指针。新建/修改的记忆文件由随后 `/commit` 记忆的暂存后检查覆盖，否则在交接注明新记忆未复验。不要默认加载整个 `.memory/` 或 `archive/`。
 - 不做：不开始新功能、不重构、不改项目代码/配置/业务文档、不提交 git。
 - 注意：`/recap` 自身需要少量上下文和工具调用，**不要等到 95% 以上再执行**；建议在约 70%–80% 时固化（L0/L1 由用户触发/确认，L2/L3 可由 agent 在触发点自动执行）。主题参数可省略，省略时由 agent 根据当前任务命名或沿用已有 task。不要全文重读 `.memory/README.md`。
 - 建议顺序：代码改动先 `/commit` 提交，再固化交接（用户 `/recap` 或 L2/L3 自动），最后 `/commit` 提交记忆文件。
@@ -210,7 +215,7 @@ ENVIRONMENT_CHECKLIST.md           环境只读检查清单
 /resume
 ```
 
-- 做什么：按输入选择交接文档（显式路径 / `task` 匹配其 active handoff / 主题匹配活动交接 / 无参数仅在能明确判定唯一最新 `status: active` 交接时使用；忽略 `README.md`/`TEMPLATE.md`，不选 `status: superseded`/`done`/`abandoned`；有多个活动交接时列出候选询问）；按冷启动顺序读取交接、`state/current.md`、`state/verify.md`、`state/open-issues.md`、`state/pending.md`、`index.md`、`rules.md` 顶部索引表、重载清单文件及关联 active incident（详情按需，最多 1–3 条、复杂调查可适度放宽，并注明来源；不默认加载整个 `.memory/` 或 `archive/`；Cold 归档按需查 `archive/INDEX.md` 或 `rg .memory/archive`；pending 草稿不得当作事实）；修改文件前按路径检索记忆（`rg --hidden --no-ignore -n "<路径>" .memory`）。用 `git status --short --branch` 与最近 `git log --oneline` 核对现状。区分交接后被后续正常提交推进（预期）与真实分叉/未提交/丢失改动；HEAD 或依赖已变化时旧验证标「需复验」。排障/事故任务还需核对运行态（依赖版本、服务、端口、环境变量名称、临时文件等，不打印敏感值）并对照 incident 的环境指纹/时间线/未决假设。
+- 做什么：按输入选择交接文档（显式路径 / `task` 匹配其 active handoff / 主题匹配活动交接 / 无参数仅在能明确判定唯一最新 `status: active` 交接时使用；忽略 `README.md`/`TEMPLATE.md`，不选 `status: superseded`/`done`/`abandoned`；有多个活动交接时列出候选询问）；按冷启动顺序读取交接、`state/current.md`、`state/verify.md`、`state/open-issues.md`、`state/pending.md`、`index.md`、`rules.md` 顶部索引表、重载清单文件及关联 active incident（详情按需，最多 1–3 条、复杂调查可适度放宽，并注明来源；不默认加载整个 `.memory/` 或 `archive/`；Cold 归档按需查 `archive/INDEX.md` 或 `rg .memory/archive`；pending 草稿不得当作事实）；修改文件前按路径检索记忆（`rg --hidden --no-ignore -n "<路径>" .memory`）。用 `git status --short --branch` 与最近 `git log --oneline` 核对现状。区分交接后被后续正常提交推进（预期）与真实分叉/未提交/丢失改动；HEAD 或依赖已变化时旧验证标「需复验」。排障/事故任务还需核对运行态（依赖版本、服务、端口、环境变量名称、临时文件等，不打印敏感值）并对照 incident 的环境指纹/时间线/未决假设。冷启动读取与 git 核对后按 `AGENTS.md`「会话启动/收尾检查」默认运行项目本地化会话检查脚本（若存在）；脚本不存在/不适用时回退 `state/verify.md` 最小命令，旧交接验证不能替代本次检查（无法运行则报告未验证）。在汇报中给出 `PASS`/`FAIL`/`SKIP` 汇总（`SKIP` 说明原因、未处理 `FAIL` 明确报告），不自动修复/提交。
 - 行为：**默认只读汇报并停止**，列出 task、目标、已验证状态（含需复验项）、关键约束、未决问题/关联事故、差异与下一步；只有用户明确要求继续/执行，且仓库一致、下一步明确无破坏性时才执行第一步。若发现不一致、阻塞或需要选择，先报告并提问。恢复过程不写 `.memory/`，过期时提醒用户用 `/recap`/`/remember`/`/checkpoint`。
 - 也可以在新会话里直接用 `@` 附加交接文档（见第 6 节），不经过 `/resume`。
 
@@ -257,7 +262,7 @@ ENVIRONMENT_CHECKLIST.md           环境只读检查清单
 - 规范位置：详细提交规则固定在 `AGENTS.md`「提交规范（`/commit`）」，`.opencode/commands/commit.md` 只保留触发句；这样同一会话多次 `/commit` 不会反复把长提示词写入对话历史、挤占上下文。
 - **提交约定**：项目已有明确提交约定时按 `AGENTS.md`「提交规范（`/commit`）」直接执行；约定在适配阶段一次性确认并写入 `AGENTS.md`，运行期不探测历史提交风格。新项目或尚未约定时默认 **英文 Conventional Commits 类型前缀 + 简体中文主题/正文**（如 `feat(sync): 支持两层校验`、`docs: 新增环境检查清单`）。
 - 做什么：检查 `git status` / `git diff` / 最近提交，按逻辑主题拆分并逐个创建原子提交；默认只提交本次任务相关改动，不使用 `git add -A`，不暂存用户无关改动。
-- 提交前：检查缓存区不含密钥/token/私钥/凭据/构建产物/临时文件；如已安装 `betterleaks`，先按第 10.4 节扫描暂存区（退出码 1 停止并只报告位置，退出码 2 报告工具错误；命中可接受字串须由用户确认后按第 10.4 节处理），再运行项目最小相关检查（如 `markdownlint-cli2`，放在泄露扫描之后）；失败则停止。
+- 提交前：检查缓存区不含密钥/token/私钥/凭据/构建产物/临时文件；先完成 `git add` 暂存，再在 `git commit` 前默认运行项目本地化会话检查脚本（若存在，见「会话启动/收尾检查」与 5.4 节；同一 `HEAD`/工作区/暂存区未变可复用刚跑结果），确认本次暂存区 Betterleaks 为 `PASS`——`no staged changes` 的 `SKIP` 不代表已扫描，之后暂存/改动 index 须重跑或按第 10.4 节补扫；分批原子提交每批新暂存后至少补跑暂存区扫描。门禁遇到 `FAIL` 一律停止提交；项目必需测试/配置校验未在脚本输出中或为 `SKIP` 时仍需补跑，`-Skip*`/针对性子集不能作为最终提交通过依据。无脚本或需补充检查时：如已安装 `betterleaks`，先按第 10.4 节扫描暂存区（退出码 1 停止并只报告位置，退出码 2 报告工具错误；命中可接受字串须由用户确认后按第 10.4 节处理），再运行项目最小相关检查（如 `markdownlint-cli2`，放在泄露扫描之后）；失败则停止。
 - 不做：不 `git push`（项目 `opencode.json` 的 `permissions` 已拒绝），不 `--amend`，不 `reset`/`restore`/`checkout`/`rebase`，不使用 `--no-verify` 绕过 hooks；不伪造作者/水印。
 - 结束后报告每个提交的短 hash、主题与未提交剩余改动。
 
@@ -283,29 +288,31 @@ agent 只读汇报状态 → 核对 git/事故 → 用户确认后执行下一�
 检查交接文档 → 开下一个会话
 ```
 
+若项目已本地化 `scripts/session-check.ps1`（见 5.4 节），会话启动读取后、收尾/切换任务或提交前默认运行它：局部快速迭代可按改动类型只运行针对性单条命令或脚本 `-Skip*` 子集，最终收尾/切换任务/提交前仍统一核对；同一 `HEAD` 且工作区/暂存区未变可复用刚跑结果，改动后重跑受影响检查与暂存区扫描；`SKIP` 说明原因，`FAIL` 处理或在汇报/交接中明确（提交/`/commit` 门禁 `FAIL` 一律停止提交）。
+
 ### 5.2 一次完整流程示例
 
 **会话 A（开始任务）**：
 
 ```text
 你：实现某功能的边界校验，并补测试（task: fix-edge-validation）
-（agent 阅读 AGENTS.md、.memory/state 与项目权威文档，开始实现）
+（agent 阅读 AGENTS.md、.memory/state 与项目权威文档，默认运行 scripts/session-check.ps1 并记录 PASS/FAIL/SKIP，然后开始实现）
 ...
 （中间出现值得保留的决策）
 你：/remember 选择方案 A，因为方案 B 会破坏现有调用方的兼容性
 （上下文用到约 75%）
 你：/commit 某功能边界校验
-（验证通过后提交代码改动）
+（先 git add 暂存，再运行 scripts/session-check.ps1 确认本次暂存区 Betterleaks PASS 与其余项，FAIL 停止；通过后提交代码改动）
 你：/recap fix-edge-validation
-（agent 写出 .memory/handoffs/YYYY/MM/YYYYMMDD-fix-edge-validation.md，更新 devlog/state/index）
-你：检查交接文档，确认无误后 /commit 记忆文件，关闭会话 A
+（默认复用或运行 scripts/session-check.ps1；agent 写出 .memory/handoffs/YYYY/MM/YYYYMMDD-fix-edge-validation.md，含 PASS/FAIL/SKIP 汇总与未处理 FAIL，更新 devlog/state/index；/recap 不顺手修代码）
+你：检查交接文档，确认无误后 /commit 记忆文件（暂存后运行会话脚本确认暂存区检查），关闭会话 A
 ```
 
 **会话 B（继续任务）**：
 
 ```text
 你：/resume fix-edge-validation
-（agent 读取交接、state、verify、open-issues 与关联事故，核对 git 后先汇报；你确认后它再执行下一步）
+（agent 读取交接、state、verify、open-issues 与关联事故，核对 git，默认运行 scripts/session-check.ps1 并汇总 PASS/FAIL/SKIP 后先汇报；你确认后它再执行下一步）
 ```
 
 或者在新会话中直接把交接文档作为附件：
@@ -324,16 +331,19 @@ agent 只读汇报状态 → 核对 git/事故 → 用户确认后执行下一�
 - 新会话开始 → `/resume <交接路径或 task>`（或 `@` 交接文档）
 - 一次工作完成准备提交 → `/commit`（按 `AGENTS.md` 已声明规范，按主题拆分为原子提交，不 push）
 - 几周后记忆变乱/怀疑过期/合并分支后 → `/memory-audit`
-- 会话开始/收尾需要批量检查现状 → 运行项目本地化会话脚本（如 `scripts/session-check.ps1`，见 5.4 节）
+- 会话开始/收尾、切换任务或提交前默认 → 运行项目本地化会话脚本（如 `scripts/session-check.ps1`，见 5.4 节；局部快速迭代可按需跑必要子集，最终收尾仍统一核对）
 
 ### 5.4 高频启动/收尾脚本（项目适配建议）
 
-会话开始与收尾经常重复执行同一组检查（git 状态、Betterleaks、markdownlint、链接检查、占位检查、项目测试/构建等）。建议目标项目把这类高频调用封装为**项目本地化脚本工具**（模板默认以 **PowerShell 7+** 为 shell 环境提供参考 `scripts/session-check.ps1`；其他 shell 可按同一契约实现），让 agent 一次调用完成多项检查，减少工具调用次数，并把项目工具链约定固化下来。
+会话开始与收尾经常重复执行同一组检查（git 状态、Betterleaks、markdownlint、链接检查、占位检查、项目测试/构建等）。**默认建议**目标项目把这类高频调用封装为**项目本地化脚本工具**（模板默认以 **PowerShell 7+** 为 shell 环境提供参考 `scripts/session-check.ps1`；其他 shell 可按同一契约实现），在项目提供该脚本时优先于零散命令循环。核心价值是**减少重复工具调用与上下文开销，并降低漏掉全仓库检查、占位检查和链接检查的概率**；不是禁止针对性命令。
 
-- **定位**：`scripts/session-check.ps1` 是可复制、可裁剪的参考脚本，不是核心必需依赖；项目可按自身实施环境改用 bash/zsh/make 等，或拆分为启动/收尾两个脚本。
-- **建议覆盖的检查**：`git status --short --branch`、`git diff --check`、可选的 Betterleaks 记忆/命令与暂存区扫描（统一 `--redact --no-banner --log-level warn --validate=false --analyze=false` 与 `.betterleaksignore`；PowerShell 暂存区扫描用 `git diff --cached ... | betterleaks stdin --git-diff ...` 直接管道，不要先把 diff 捕获为变量或给 git diff 加 `2>&1`）、`markdownlint-cli2`、`lychee --offline`（活动文档 + 排除 `.memory/archive` 的仓库扫描；项目可按需把 `.memory/rules.md`、`.memory/state/*.md`、`.memory/archive/INDEX.md` 等加入活动列表）、`TODO(project)` 占位检查（排除 `.memory/archive`）；按项目补充测试/构建/类型检查/lint/版本等高频项目命令。
-- **状态与退出码**：输出 `PASS`/`FAIL`/`SKIP`；缺失的可选工具（`betterleaks`、`markdownlint-cli2`、`lychee`）应 `SKIP`，核心工具缺失或检查失败应 `FAIL`；退出码 `0` 表示无 `FAIL`（可有 `SKIP`），`1` 表示存在 `FAIL`。脚本只读检查，不自动 commit/push、不自动修复，输出不得复述疑似秘密内容。
-- **使用时机**：会话开始 `/resume` 后可运行一次确认现状；提交前、`/recap` 或结束会话前运行一次作为收尾检查。agent 直接运行脚本并读取其汇总与退出码；若项目没有该脚本或当前环境不适用，回退到 `AGENTS.md`/`.memory/state/verify.md` 中的最小检查命令，不因缺少脚本阻塞核心闭环。
+> 流程触发点与结果处理以 `AGENTS.md`「会话启动/收尾检查」为权威摘要；本节说明脚本契约与适配建议。
+
+- **默认触发时机**：会话启动完成冷启动读取与 `/resume` 核对后；阶段收尾、切换任务或准备 `/recap` 前；提交前验证阶段（`git add` 暂存后、`git commit` 前）。局部快速迭代可按改动类型只运行针对性单条命令或脚本 `-Skip*` 子集，但最终收尾、切换任务或提交前仍应统一运行脚本核对；同一 `HEAD` 且工作区/暂存区状态未变时可复用当前会话刚跑结果，改动后必须重跑受影响检查。
+- **定位与模式**：`scripts/session-check.ps1` 是默认建议参考、可复制可裁剪，**非核心必需依赖**；无脚本时回退 `AGENTS.md`/`.memory/state/verify.md` 最小命令。项目可按自身实施环境改用 bash/zsh/make 等、拆分为启动/收尾脚本，或为耗时测试/构建提供轻量启动模式与全量提交模式（`lychee` 双扫描用于防漏，可按项目取舍）。
+- **建议覆盖的检查**：`git status --short --branch`、`git diff --check`、可选的 Betterleaks 记忆/命令与暂存区扫描（统一 `--redact --no-banner --log-level warn --validate=false --analyze=false` 与 `.betterleaksignore`；PowerShell 暂存区扫描用 `git diff --cached ... | betterleaks stdin --git-diff ...` 直接管道，不要先把 diff 捕获为变量或给 git diff 加 `2>&1`）、`markdownlint-cli2`、`lychee --offline`（活动文档 + 排除 `.memory/archive` 的仓库扫描；项目可按需把 `.memory/rules.md`、`.memory/state/*.md`、`.memory/archive/INDEX.md` 等加入活动列表）、`TODO(project)` 占位检查（排除 `.memory/archive`）；按项目补充测试/构建/类型检查/lint/版本等高频项目命令。发布/部署不纳入只读启动检查；有副作用的测试/构建需用户确认后单独运行，且不得修改受跟踪文件。
+- **状态、退出码与结果处理**：输出 `PASS`/`FAIL`/`SKIP`；缺失的可选工具（`betterleaks`、`markdownlint-cli2`、`lychee`）或主动跳过（如无可扫描内容、`-Skip*`）应 `SKIP` 并说明原因，核心工具缺失或检查失败应 `FAIL`；退出码 `0` 表示无 `FAIL`（可有 `SKIP`），`1` 表示存在 `FAIL`。普通收尾/`/resume`/`/recap` 的 `FAIL` 需记录并处理或在汇报/交接中明确未处理原因（`/recap` 不顺手改业务代码）；**提交/`/commit` 门禁遇到 `FAIL` 一律停止提交**。脚本存在/退出 `0` 不代表所有门禁已覆盖：脚本未覆盖或 `SKIP` 的项目必需测试/配置校验仍需补跑；`-Skip*` 或 `no staged changes` 的 `SKIP` 不能作为最终提交通过依据。脚本只读检查，不自动 commit/push、不自动修复，输出较长时重定向到临时文件并只读汇总行与 FAIL 项，不得复述疑似秘密内容。
+- **使用时机与兜底**：在会话启动 `/resume` 核对后、阶段收尾/切换任务/准备 `/recap` 前与提交前验证阶段默认运行；提交前须在 `git add` 暂存后运行并确认本次暂存区 Betterleaks `PASS`，若因 `no staged changes` 返回 `SKIP` 后又暂存/改动 index 须重跑或按第 10.4 节单独扫描暂存区。脚本不存在/不适用时以 `state/verify.md` 最小命令核对，旧交接验证不能替代本次检查，不因缺少脚本阻塞核心闭环。
 - **调用示例**（在项目根执行）：
 
   ```powershell
@@ -374,7 +384,7 @@ agent 只读汇报状态 → 核对 git/事故 → 用户确认后执行下一�
 3. 当前状态：已完成/进行中/未开始，附证据（文件、commit、测试结果）
 4. 已做决策与影响：链接到 `.memory/decisions/` 与相关项目文档
 5. 改动文件与未提交内容
-6. 验证情况：运行过的命令和结果；未运行的注明；HEAD 变化后标「需复验」
+6. 验证情况：运行过的命令和结果（含会话检查的 `PASS`/`FAIL`/`SKIP` 汇总、`SKIP` 原因与未处理 `FAIL`，未处理 `FAIL` 同步列入未决问题/风险）；未运行的注明原因；HEAD 变化后标「需复验」
 7. 关联事故/未决问题（如有）：链接到 `.memory/incidents/` 与 `state/open-issues.md`
 8. 未决问题/风险/需要用户确认的点
 9. 下一步：按优先级排序的具体动作
@@ -412,7 +422,7 @@ AI 负责执行与整理，人类负责目标、取舍、验收、**选择记忆
   - 是否触碰 `AGENTS.md` 中记录的不变量（`.memory/state/verify.md` 是检查提示与命令，不是权威源）；
   - 是否同步更新权威文档、测试与相关入口；
   - 是否验证通过（以项目约定的测试/lint/构建命令为准）；
-  - 项目本地化启动/收尾脚本是否保持只读（不提交/不推送/不自动修复），失败时是否按报告处理而不是绕过；
+  - 会话启动/收尾/切换任务/提交前是否按 `AGENTS.md`「会话启动/收尾检查」默认运行项目本地化 `session-check` 脚本；提交前是否在 `git add` 暂存后运行并确认暂存区 Betterleaks `PASS`、门禁 `FAIL` 停止、脚本未覆盖或 `SKIP` 的必需检查已补跑；`SKIP` 是否说明原因、`FAIL` 是否处理或在汇报中明确，且脚本保持只读（不提交/不推送/不自动修复）；
   - 提交前若已安装 `betterleaks`，是否按第 10.4 节先做泄露扫描并正确处理命中（真实凭据停止处理；可接受字串由用户确认后最小范围放行，不自行忽略）；
   - `.memory/` 是否误写秘密、把猜测写成结论、写入无关紧要的细节或未标注的 `[inferred]`/`[suggested]`；
   - `rules.md`/`decisions/` 的范围、证据、最后验证时间是否仍匹配，失效条目是否保留历史；
@@ -424,6 +434,7 @@ AI 负责执行与整理，人类负责目标、取舍、验收、**选择记忆
 - **`/` 列表里看不到命令**：确认文件在 `.opencode/commands/*.md` 且 frontmatter 合法；执行 `/reload`；项目命令优先级高于全局同名命令。
 - **搜不到 `.memory/` 或 `.opencode/`**：它们是隐藏目录，`rg` 默认跳过，且 `.gitignore`/`.git/info/exclude` 仍可能过滤结果；使用 `rg --hidden --no-ignore -n "关键字" .memory`、显式路径或 `Get-ChildItem -Force`，详见第 10.5 节。
 - **泄露扫描命中可接受字串怎么办**：按第 10.4 节处理；先由用户确认，再用最小范围放行（单行 `betterleaks:allow`，多处或无法改行时写 `.betterleaksignore` 精确值指纹并显式传 `--ignore-file`），不要打印秘密值或自行添加忽略。
+- **为什么/何时运行会话检查脚本**：项目已本地化 `scripts/session-check.ps1` 时，在会话启动读取后、收尾/切换任务/`/recap` 前与提交前默认运行（见 `AGENTS.md`「会话启动/收尾检查」与 5.4 节）；局部快速迭代可跑针对性单条命令或 `-Skip*` 子集，最终收尾统一核对；同一 `HEAD`/工作区/暂存区未变可复用刚跑结果，改动后重跑；`SKIP` 说明原因，`FAIL` 处理或明确报告（提交门禁 `FAIL` 停止）。
 - **`/resume` 找不到或不确定交接文档**：确认路径相对于仓库根，或直接给 `task` slug；无参数时仅在能明确判定唯一最新 `status: active` 交接时使用，否则它会列出候选询问你；`README.md`/`TEMPLATE.md` 与 `status: superseded` 会被忽略。
 - **交接文档过期**：`/resume` 会核对 git 现状并指出差异（区分后续正常提交与真实分叉/未提交改动）；HEAD 或依赖变化时把旧验证标「需复验」。若下一步已变化，先由用户触发更新记忆再继续。
 - **记忆库变乱/重复/链接失效**：运行 `/memory-audit`；也可用 `markdownlint-cli2`、`lychee` 做本地检查（见第 10 节）；涉及删除或归档由人确认。
@@ -451,7 +462,7 @@ AI 负责执行与整理，人类负责目标、取舍、验收、**选择记忆
 - `doc/ai-development-workflow.md`：本指南。
 - `ENVIRONMENT_CHECKLIST.md`：环境只读检查清单。
 - `.betterleaksignore`：Betterleaks 精确值指纹忽略列表（模板基线仅含注释）；只登记经用户确认的可接受字串，扫描时显式传 `--ignore-file .betterleaksignore`，处理流程见 10.4 节。
-- `scripts/session-check.ps1`：可选的项目本地化会话启动/收尾参考脚本（默认 PowerShell 7+，可按项目环境改写/拆分或换成其他 shell，见 5.4 节）。
+- `scripts/session-check.ps1`：默认建议使用的项目本地化会话启动/收尾参考脚本（默认 PowerShell 7+，非核心必需依赖；无脚本时以 `state/verify.md` 最小命令兜底；可按项目环境改写/拆分或换成其他 shell，见 5.4 节）。
 
 ### 10.2 核心运行时与通用工具
 
@@ -507,7 +518,7 @@ AI 负责执行与整理，人类负责目标、取舍、验收、**选择记忆
     betterleaks stdin --git-diff --redact --no-banner --log-level warn --validate=false --analyze=false --ignore-file .betterleaksignore
   ```
 
-  - Bash hook 需 `set -o pipefail`，PowerShell 也应先确认 `git diff` 成功（或先保存 diff 再单独扫描），避免上游失败被当成空 diff 通过。
+  - Bash hook 需 `set -o pipefail`；PowerShell 用直接管道并避免给 git diff 加 `2>&1` 或先保存/捕获再重放，同时先确认 `git diff --cached --quiet` 等前置成功，避免上游失败被当成空 diff 通过。
   - 该命令只扫描当前暂存改动；`betterleaks git` 历史扫描仅在用户明确要求时使用，不纳入常规记忆流程。
 - 退出码：`0` 无发现；`1` 有发现（停止后续校验/提交）；`2` 参数、配置、忽略文件或扫描错误/不完整（按工具错误报告，不能当作通过）。
 
@@ -548,7 +559,7 @@ Get-Content -Raw -Encoding UTF8 .memory\index.md
 ### 10.6 新环境恢复步骤与验收
 
 1. 安装 OpenCode Desktop/CLI，确保 `opencode-cli`（或 `opencode`）在 PATH 中：`opencode-cli --version`。
-2. 克隆仓库，确认 `opencode.json(c)`（或 `.opencode/opencode.json(c)`）、`.opencode/commands/*.md`、`.memory/`、`AGENTS.md`、`doc/ai-development-workflow.md`、`ENVIRONMENT_CHECKLIST.md`、`.betterleaksignore`、`scripts/session-check.ps1`（参考脚本，按项目本地化）均存在。
+2. 克隆仓库，确认 `opencode.json(c)`（或 `.opencode/opencode.json(c)`）、`.opencode/commands/*.md`、`.memory/`、`AGENTS.md`、`doc/ai-development-workflow.md`、`ENVIRONMENT_CHECKLIST.md`、`.betterleaksignore`、`scripts/session-check.ps1`（默认建议参考脚本，按项目本地化）均存在。
 3. 安装核心工具 Git、ripgrep；按需安装质量工具（Node/npm、`markdownlint-cli2`、`lychee`）、安全增强（可选推荐：`betterleaks`）与 10.3 节可选工具；修改 PATH 后重开终端，并重启 OpenCode 服务/应用使其重新继承环境变量。
 4. 运行验证命令（按实际安装的命令名替换；核心项失败需修复，质量/安全/可选工具缺失可跳过）：
 
@@ -562,7 +573,7 @@ Get-Content -Raw -Encoding UTF8 .memory\index.md
    ```
 
 5. 打开 OpenCode，检查项目配置已加载（自动 compaction 关闭、项目 permissions 拒绝 `git push`），`/` 列表包含 `recap`、`resume`、`remember`、`checkpoint`、`memory-audit`、`commit`；必要时在 TUI 执行 `/reload`。
-6. 把根目录 [`ENVIRONMENT_CHECKLIST.md`](../ENVIRONMENT_CHECKLIST.md) 交给 agent 做只读验收；全部核心必需项 `PASS` 后再试运行 `/memory-audit` 或 `/checkpoint 环境恢复验证`，确认能够读写 `.memory/` 且未把秘密写入仓库（若已安装 `betterleaks`，可按第 10.4 节先扫描 `.memory .opencode/commands`；项目已本地化脚本时可运行 `pwsh -NoProfile -File scripts/session-check.ps1` 汇总检查，见 5.4 节）；可选运行 `/memory-audit succession` 做一次继任演练检查可继承性。
+6. 把根目录 [`ENVIRONMENT_CHECKLIST.md`](../ENVIRONMENT_CHECKLIST.md) 交给 agent 做只读验收；全部核心必需项 `PASS` 后再试运行 `/memory-audit` 或 `/checkpoint 环境恢复验证`，确认能够读写 `.memory/` 且未把秘密写入仓库（若已安装 `betterleaks`，可按第 10.4 节先扫描 `.memory .opencode/commands`；项目已本地化脚本时默认运行 `pwsh -NoProfile -File scripts/session-check.ps1` 汇总检查，见 5.4 节）；可选运行 `/memory-audit succession` 做一次继任演练检查可继承性。
 
 ## 11. 相关文件
 
@@ -577,4 +588,4 @@ Get-Content -Raw -Encoding UTF8 .memory\index.md
 - [`.memory/state/current.md`](../.memory/state/current.md)、[`.memory/state/verify.md`](../.memory/state/verify.md) 与 [`.memory/state/pending.md`](../.memory/state/pending.md)：项目级当前焦点、修改前检查清单与待确认草稿
 - [`doc/memory-audit-snippets.md`](memory-audit-snippets.md)：可选只读机械审计片段（不替代 `/memory-audit` 语义审查）
 - [`ENVIRONMENT_CHECKLIST.md`](../ENVIRONMENT_CHECKLIST.md)：只读环境检查清单
-- [`scripts/session-check.ps1`](../scripts/session-check.ps1)：可选的项目本地化会话启动/收尾参考脚本（PowerShell 7+，见 5.4 节）
+- [`scripts/session-check.ps1`](../scripts/session-check.ps1)：默认建议使用的项目本地化会话启动/收尾参考脚本（PowerShell 7+，非核心必需依赖；见 5.4 节）

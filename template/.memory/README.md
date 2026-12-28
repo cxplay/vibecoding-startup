@@ -10,6 +10,7 @@
 |---|---|---|
 | 写入权限 L0–L3、写入决策门、来源标签、预算、归档约定 | 本文件（`.memory/README.md`） | `AGENTS.md` 保留当前等级与摘要并指向本文件；工作流文档只做摘要引用 |
 | 提交规范、原子拆分、提交信息格式 | `AGENTS.md`「提交规范（`/commit`）」 | `.opencode/commands/commit.md` 只保留触发句；工作流文档示例引用 |
+| 会话启动/收尾检查默认触发与结果处理 | `AGENTS.md`「会话启动/收尾检查」 | 工作流 5.4 节说明脚本契约与适配建议 |
 | 当前离线环境工具链/命令名 | `AGENTS.md` / `ENVIRONMENT_CHECKLIST.md` | 工作流文档按需说明，不重复维护完整规则 |
 | 操作流程与命令示例 | `doc/ai-development-workflow.md` | 不复制完整规则，引用上述权威文件 |
 
@@ -33,10 +34,8 @@
 - 不自动 `git commit`/`git push`（提交仍需用户 `/commit`）；不删除或改写历史记忆（合规/安全需要的受控脱敏或擦除须经明确审核并记录原因）；不新建未达到标准的事故；归档/移动文件须经用户确认。
 - 不写密钥、token、私钥、真实凭据、带查询参数的敏感 URL、大段日志或完整代码。
 - 只记录有长期价值的结论、决策、验证证据、可复用规则/踩坑或事故案件；**默认不写**推测、过程性防御分析、每步流水账、无关细节；不确定标「待验证」或先询问；无实质新增不写。
-- **来源标签不得洗白**：由 `[inferred]`/`[suggested]` 推导的新记录不得写成 `[observed]`/`[stated]`；待确认草稿不得直接提升为权威。
-- 子代理不直接写 `.memory/`；由主代理在授权范围内汇总写入。
-- 长输出先重定向到临时文件（如被 `.gitignore` 忽略的 `tmp/` 或系统临时目录）；写入时只保留脱敏、自包含的最小证据切片与原始日志路径（临时路径仅作辅助）。
-- 每次 AI 自动写入后，用一两句话汇报写入/草稿文件与结论；用户可要求纠正（通过新条目/状态标记，不抹历史）。
+- **来源标签不得洗白**：由 `[inferred]`/`[suggested]` 推导的新记录不得写成 `[observed]`/`[stated]`；待确认草稿不得直接提升为权威；子代理不直接写 `.memory/`，由主代理在授权范围内汇总写入。
+- 长输出先重定向到临时文件（如被 `.gitignore` 忽略的 `tmp/` 或系统临时目录）；写入时只保留脱敏、自包含的最小证据切片与原始日志路径（临时路径仅作辅助）；每次 AI 自动写入后，用一两句话汇报写入/草稿文件与结论，用户可要求纠正（通过新条目/状态标记，不抹历史）。
 
 ## 目录结构
 
@@ -80,8 +79,8 @@
 
 | 命令 | 用途 |
 |---|---|
-| `/recap [主题或 task]` | 固化当前会话为 `handoffs/` 交接文档，同步任务状态、devlog/decisions/rules/open-issues/current/pending 与 index |
-| `/resume [交接路径、task 或主题]` | 新会话开始：按冷启动顺序读取交接与状态、核对 git（及排障运行态）后**只汇报**；用户确认后再执行下一步 |
+| `/recap [主题或 task]` | 固化当前会话为 `handoffs/` 交接文档（收尾前默认运行项目本地化会话检查脚本并记录结果，见 `AGENTS.md`「会话启动/收尾检查」），同步任务状态、devlog/decisions/rules/open-issues/current/pending 与 index |
+| `/resume [交接路径、task 或主题]` | 新会话开始：按冷启动顺序读取交接与状态、核对 git 并默认运行项目本地化会话检查脚本（若存在；`PASS`/`FAIL`/`SKIP` 按 `AGENTS.md`「会话启动/收尾检查」处理），排障运行态确认后**只汇报**；用户确认后再执行下一步 |
 | `/remember [内容]` | 固化一条结论（决策/规则/进度/坑/未决问题/事故记录），或确认提升 `pending.md` 草稿 |
 | `/checkpoint [备注]` | 轻量快照，只覆写 `state/current.md` 的「当前焦点」；不写 devlog/交接 |
 | `/memory-audit` | 审计 `.memory/`：断链、索引漏项、过期/失效、重复、任务/生命周期、预算、泄密；支持可选的继任演练（Project Succession Drill） |
@@ -154,7 +153,8 @@
 1. 读 `state/current.md`、`state/verify.md`、`state/open-issues.md`，以及 `state/pending.md` 的**未处理条目摘要/条数**（不得当作事实引用，相关任务才展开详情）；
 2. 读 `index.md` 与 `rules.md` 的顶部「索引」表；
 3. 有对应交接文档时用 `/resume <路径或 task>` 读取，或 `@` 该交接文档；
-4. 需要背景/历史时用 `index.md` 与检索定位，**每次最多加载 1–3 条相关详细记录**（复杂排障/调查可按 scope 适度放宽），不要默认加载整个 `.memory/` 或 `archive/`；索引与检索命中 `.memory/archive/` 或 `invalidated/superseded` 条目时只作历史参考。
+4. 需要背景/历史时用 `index.md` 与检索定位，**每次最多加载 1–3 条相关详细记录**（复杂排障/调查可按 scope 适度放宽），不要默认加载整个 `.memory/` 或 `archive/`；索引与检索命中 `.memory/archive/` 或 `invalidated/superseded` 条目时只作历史参考；
+5. 冷启动读取完成后，默认按 `AGENTS.md`「会话启动/收尾检查」运行项目本地化 `session-check` 脚本（如 `scripts/session-check.ps1`；见工作流 5.4 节）；不存在/不适用时回退 `state/verify.md` 最小检查命令；`SKIP` 说明原因，`FAIL` 处理或在汇报中明确。
 
 **按需检索**：使用 `rg --hidden --no-ignore` 或 frontmatter 的 `cues`（可选关键词数组）查找相关记录；修改文件/目录前，先检索记忆中引用该路径的规则、决策、事故（例如 `rg --hidden --no-ignore -n "<路径>" .memory`），`refs` 应至少包含涉及的项目内文件路径；没有命中时不加载无关内容；使用记忆时注明来源文件。
 
@@ -199,7 +199,7 @@
 | 发现且暂未修复的问题/漂移 | 追加到 `state/open-issues.md`（先查重） | 是 |
 | 当前方向/焦点变化 | 覆写 `state/current.md` 的「当前焦点」（仅 task、交接指针、一句话摘要） | 是 |
 | 改动了协议/格式/安全/兼容性/公开 API 等不变量 | 同步 `AGENTS.md`「不可破坏的不变量」；`state/verify.md` 只保留检查命令与链接，不重复全文 | 否，需用户确认或显式命令（涉及权威文件） |
-| 会话结束/上下文将满/切换任务 | 生成/更新 `handoffs/YYYY/MM/YYYYMMDD-<slug>.md`（等效 `/recap`）并更新索引与状态 | 是 |
+| 会话结束/上下文将满/切换任务 | 先按 `AGENTS.md`「会话启动/收尾检查」运行 `session-check`（若存在，不直接写记忆；`FAIL` 处理或在汇报中明确），再生成/更新 `handoffs/YYYY/MM/YYYYMMDD-<slug>.md`（等效 `/recap`）并更新索引与状态 | 是 |
 | 长任务中途/破坏性或长耗时操作前 | 轻量快照 `state/current.md`「当前焦点」（等效 `/checkpoint`） | 是 |
 | 任务完成/放弃 | 用户确认后将对应 active handoff 标 `done` / `abandoned`，从活动表移除（归档候选） | 否，需用户确认或显式命令 |
 
@@ -246,9 +246,9 @@
 
 当上下文接近模型上限（建议约 70%–80%）、准备切换任务、或会话结束前：
 
-1. **固化**：由用户触发 `/recap [主题或 task]`（或 L2/L3 下由 agent 按触发点自动执行等效流程）把本次会话写成 `handoffs/` 下的交接文档，同时更新同任务旧交接状态、`devlog/`（如有新结论）、`state/pending.md`（未确认候选）、`decisions/`/`rules.md`/`incidents/`（按等级/确认）、`state/current.md`、`state/open-issues.md` 与 `index.md`。中途可触发 `/checkpoint`、`/remember` 保存关键信息。
-2. **验证**：确认写下的结论与当前代码/测试一致（不把猜测写成事实；不确定的标注 `待验证`）。HEAD 或依赖变化后的旧验证结果标为「需复验」。
-3. **切换**：新开会话，第一轮按冷启动顺序读取，并用 `/resume <交接路径或 task>`（或直接 `@` 该交接文档）核对交接、`state/current.md`、`state/verify.md`、`state/open-issues.md`、`state/pending.md`、`rules.md` 索引、相关 active incidents 与重载清单文件，并核对 git 后汇报；**用户确认后**再执行下一步。从 `.memory` 重建上下文，而不是依赖上次会话的摘要。
+1. **固化**：先按 `AGENTS.md`「会话启动/收尾检查」运行项目本地化 `session-check` 脚本（若存在）并保留 `PASS`/`FAIL`/`SKIP` 结果摘要；再由用户触发 `/recap [主题或 task]`（或 L2/L3 下由 agent 按触发点自动执行等效流程）把本次会话写成 `handoffs/` 下的交接文档，同时更新同任务旧交接状态、`devlog/`（如有新结论）、`state/pending.md`（未确认候选）、`decisions/`/`rules.md`/`incidents/`（按等级/确认）、`state/current.md`、`state/open-issues.md` 与 `index.md`。中途可触发 `/checkpoint`、`/remember` 保存关键信息。
+2. **验证**：确认写下的结论与当前代码/测试一致（不把猜测写成事实；不确定的标注 `待验证`）。HEAD 或依赖变化后的旧验证结果标为「需复验」；会话检查的 `SKIP` 原因与未处理的 `FAIL` 写入交接的验证情况/未决问题。
+3. **切换**：新开会话，第一轮按冷启动顺序读取，并用 `/resume <交接路径或 task>`（或直接 `@` 该交接文档）核对交接、`state/current.md`、`state/verify.md`、`state/open-issues.md`、`state/pending.md`、`rules.md` 索引、相关 active incidents 与重载清单文件，默认运行会话检查脚本并核对 git 后汇报（`PASS`/`FAIL`/`SKIP` 按 `AGENTS.md`「会话启动/收尾检查」处理）；**用户确认后**再执行下一步。从 `.memory` 重建上下文，而不是依赖上次会话的摘要。
 
 这是**有损但可控的**：损失的是未固化的中间过程（推理、试错），保留的是结论、依据与状态。
 
