@@ -2,6 +2,33 @@
 
 本文件记录 `vibecoding-startup` 模板仓库的发布版本与兼容性说明。记忆系统格式使用独立的 `memory_schema` 版本，与模板发布版本 `template_release` 分别演进；具体升级步骤见 [`docs/upgrading-memory-system.md`](docs/upgrading-memory-system.md)。
 
+## [1.4.0] - 2026-12-28
+
+次要版本：`memory_schema` 保持 `1.0.0`；吸收两份下游升级反馈，为会话检查参考脚本增加分批提交暂存区模式与汇总输出模式，并补齐升级/发布文档与本地版本标签。
+
+### 1.4.0 改进与文档完善
+
+- `scripts/session-check.ps1`（根/模板参考）新增可选开关：`-StagedOnly` 仅运行暂存区 Betterleaks 门禁（用于分批原子提交，全量检查仍由无参数调用负责）；`-SummaryOnly` 保持默认完整输出不变，开启后完整命令输出写入系统临时日志，仅打印每项 `PASS`/`FAIL`/`SKIP`、失败项输出末尾（最多 40 行）与临时日志路径（提示勿提交），不改变退出码语义。
+- 工作流 5.4、`AGENTS.md` 结果处理说明、`README.md` 复制/设计说明、`docs/adapt-to-project.md` 与升级指南同步新开关及质量工具本地化说明：模板参考默认把 `markdownlint-cli2`/`lychee` 视为可选（缺失 `SKIP`），若项目将其设为必需，需同步本地化 `SKIP` 示例并移除对应 `-Optional`。
+- 升级指南第 3 节第 6 步与发布维护者清单补充 `session-check` 暂存后验证（确认暂存区 Betterleaks `PASS`、门禁 `FAIL` 停止；分批提交可用 `-StagedOnly`）及发布后核对/补建 annotated tag 的提醒；`1.2.1 → 1.3.0` 合并矩阵补充已有预算例外项目需更新 `state/verify.md` 非空行计数的提醒。
+- 补建缺失的本地 annotated tags：`v1.1.0`、`v1.1.1`、`v1.2.0`、`v1.2.1`、`v1.3.0`（及本次 `v1.4.0`）；其中 `v1.1.1` 的修复与 `v1.2.0` 合并在同一提交，tag 说明已注明。所有 tag 仅本地保留，不自动 push。
+- 根/模板 `.memory/VERSION` 更新 `template_release: 1.4.0`；README/升级指南同步版本。
+
+### 目标项目合并矩阵（1.3.0 → 1.4.0）
+
+| 文件 | 变更类型 | 常见已本地化形态 / 建议动作 |
+|---|---|---|
+| `.memory/VERSION` | 元数据（最后更新） | 仅将 `template_release` 改为 `1.4.0`（`memory_schema` 保持 `1.0.0`） |
+| `scripts/session-check.ps1` | 参考脚本增强（兼容） | 合并 `-StagedOnly`/`-SummaryOnly` 逻辑；保留项目本地化检查（测试/构建/扩展 lychee、自定义开关等）；若项目将质量工具设为必需需保留移除 `-Optional` 的本地化 |
+| `doc/ai-development-workflow.md` | 文档 | 合并 5.4 新开关与质量工具可选/必需本地化说明；保留项目工具链与本地化 |
+| `AGENTS.md` | 条件合并 | 结果处理说明补充 `-SummaryOnly`/`-StagedOnly` 提示；保留项目不变量/地图/提交规范；已精简可只保留链接与简短说明 |
+| `.memory/README.md`、`.memory/state/verify.md`、`.opencode/commands/*`、`ENVIRONMENT_CHECKLIST.md`、`.betterleaksignore` | 无变化 | 无需动作 |
+| `.memory/archive/` 既有内容 | 不覆盖 | 归档原文与副本保持原样 |
+
+### 兼容性（1.3.0 → 1.4.0）
+
+- 与 `1.0.0`–`1.3.0` 的 `memory_schema` 完全兼容；新开关均为可选，默认输出与退出码 `0`/`1` 契约不变；不新增依赖或强制安装要求。
+
 ## [1.3.0] - 2026-12-28
 
 次要版本：`memory_schema` 保持 `1.0.0`；提高 `session-check` 在 AGENTS、记忆模板与工作流节点中的显著性，明确默认触发时机、边界与结果处理。
@@ -16,12 +43,12 @@
 
 ### 目标项目合并矩阵（1.2.1 → 1.3.0）
 
-说明：标注「必需」的行为/门禁约定应合并；单纯说明性长段落可按项目已本地化形态精简同步（保留指向 `AGENTS.md` 权威摘要的链接）；`.memory/VERSION` 在全部合并与验证完成后最后更新。
+说明：标注「必需」的行为/门禁约定应合并；单纯说明性长段落可按项目已本地化形态精简同步（保留指向 `AGENTS.md` 权威摘要的链接）；`.memory/VERSION` 在全部合并与验证完成后最后更新。若项目将 `markdownlint-cli2`/`lychee` 等质量工具设为必需（缺失 `FAIL`），请同步本地化 `AGENTS.md`/工作流 5.4 的 `SKIP` 示例与本地化脚本中对应的 `-Optional`（模板参考默认把质量工具视为可选）。
 
 | 文件 | 变更类型 | 常见已本地化形态 / 建议动作 |
 |---|---|---|
 | `.memory/VERSION` | 元数据（最后更新） | 仅将 `template_release` 改为 `1.3.0`（`memory_schema` 保持 `1.0.0`） |
-| `AGENTS.md` | 必需：通用工作流章节 | 合并「会话启动/收尾检查」独立小节及提交规范门禁（暂存后运行、暂存区 `PASS`、门禁 `FAIL` 停止、必需检查补跑）；保留项目不变量/地图/提交规范；已精简项目至少保留该小节摘要与结果处理 |
+| `AGENTS.md` | 必需：通用工作流章节 | 合并「会话启动/收尾检查」独立小节及提交规范门禁（暂存后运行、暂存区 `PASS`、门禁 `FAIL` 停止、必需检查补跑）；保留项目不变量/地图/提交规范；已精简项目至少保留该小节摘要与结果处理；已有预算例外（`AGENTS.md` >200 非空行）的项目合并后请同步更新 `state/verify.md` 中登记的非空行计数（如 231 → 242），避免机械审计显示旧计数或误报 `WARN` |
 | `doc/ai-development-workflow.md` | 文档（含必需行为说明） | 合并 5.2 示例、5.4 默认触发/复用/覆盖/只读边界、命令参考、精简版 AGENTS 片段与 6.2 交接规范；其余说明可按语义精简 |
 | `.opencode/commands/recap.md`、`resume.md` | 必需：命令模板 | 收尾/冷启动默认运行会话脚本、记录/汇报 `PASS`/`FAIL`/`SKIP`、无脚本兜底与 `/recap` 不顺手改代码；有定制按语义合并 |
 | `.memory/README.md` | 通用文案（可精简） | 同步命令表、冷启动顺序、规则权威落点、触发点行与生命周期；保持预算内，按语义合并并保留指向 `AGENTS.md` 的权威链接 |
