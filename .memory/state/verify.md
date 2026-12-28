@@ -44,17 +44,19 @@ rg --hidden --no-ignore -n "memory-system-philosophy|memory-system-design-philos
 
 ## 模板本地化基线（可选）
 
+<!-- 可选：由 /template-localization 维护（标题 + 11 个单行键，总 ≤12 非空行；未全量先局部时 base_template_release 写 none，局部运行不推进全量基线；写入前确认 verify.md 不超 80 非空行预算）。格式示例：
 - base_template_release: 1.6.0
 - localized_scope: full
-- os_shell: cross-platform（Windows/Linux/macOS）；会话脚本 PowerShell 7+（pwsh）
+- os_shell:
 - doc_dir: docs
 - session_script: scripts/session-check.ps1
-- required_tools: OpenCode（opencode/opencode-cli）、Git、ripgrep（rg）、PowerShell 7+（pwsh）
-- optional_tools: markdownlint-cli2、lychee、betterleaks、yq、glow、delta、fzf（缺失 INFO/SKIP，不阻塞）
-- agents_mode: sliced
-- excluded_items: 无（维护仓库保护模式不处理 template/** 与维护者文档）
-- last_localized: 2026-12-29
-- devlog: .memory/devlog/2026/12/20261229-root-template-localization-baseline.md
+- required_tools:
+- optional_tools:
+- agents_mode: full
+- excluded_items:
+- last_localized: YYYY-MM-DD
+- devlog: .memory/devlog/YYYY/MM/YYYYMMDD-<slug>.md
+-->
 
 ## 备注
 
