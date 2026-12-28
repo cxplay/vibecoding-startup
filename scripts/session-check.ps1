@@ -268,12 +268,13 @@ try {
         $script:Skipped++
         Invoke-BetterleaksStagedCheck
     } else {
-        $scanArgs = @("fs", ".memory", ".opencode/commands", "--redact", "--no-banner", "--log-level", "warn", "--validate=false", "--analyze=false")
+        $scanArgs = @("fs", ".memory", ".opencode/commands")
         if (Test-Path "docs/agents") {
             foreach ($sliceFile in (Get-ChildItem -Path "docs/agents" -Filter "*.md" -File | Sort-Object Name)) {
                 $scanArgs += (Join-Path "docs/agents" $sliceFile.Name)
             }
         }
+        $scanArgs += @("--redact", "--no-banner", "--log-level", "warn", "--validate=false", "--analyze=false")
         if (Test-Path ".betterleaksignore") {
             $scanArgs += @("--ignore-file", ".betterleaksignore")
         }
