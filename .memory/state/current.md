@@ -1,6 +1,6 @@
 # 当前状态
 
-> 最近更新：2026-12-28（模板记忆系统自举接入）
+> 最近更新：2026-12-28（模板 1.3.0）
 
 ## 项目现状
 
@@ -12,4 +12,4 @@
 
 - 任务：template-maintenance
 - 活动交接：.memory/handoffs/2026/12/20261228-template-memory-bootstrap.md
-- 摘要：模板记忆系统设计已完成并自举接入本仓库；已吸收 chunk-deliver 1.0.0–1.0.4 升级反馈并迭代至 1.0.5；1.1.0 新增以 Betterleaks v2+ 为基线的可选泄露扫描工作流、可接受字串处理与 `.betterleaksignore` 基线（置于 markdownlint 之前，环境检查新增 C06a）；1.1.1 吸收 telegram-iv-bot 升级反馈，补充 `--log-level warn` 与 `-V` 裸 SemVer 说明；1.2.0 参考 chunk-deliver 一键收尾脚本，新增默认 PowerShell 7+ 的项目本地化会话启动/收尾脚本参考 `scripts/session-check.ps1` 与工作流 5.4；当前 1.2.1 吸收 telegram-iv-bot 1.2.0 反馈，修复 PowerShell 暂存区直接管道扫描并排除 `.memory/archive` 占位检查（`memory_schema` 仍为 1.0.0），并已获该目标项目复验确认闭合、无需模板改动；后续继续按真实试用反馈迭代、继任演练与可选审计脚本化验证。
+- 摘要：当前模板发布 1.3.0（`memory_schema` 仍为 1.0.0）：在 1.1.x Betterleaks 可选泄露扫描/`--log-level warn`/裸 SemVer 与 `.betterleaksignore` 基线、1.2.x 项目本地化会话脚本 `scripts/session-check.ps1` 基础上，依据新反馈并吸收 4 份子代理评审，提高 session-check 在 AGENTS/记忆模板与 `/resume`/`/recap`/提交前节点中的显著性，明确默认触发、暂存后提交门禁（暂存区 `PASS`、门禁 `FAIL` 停止）、`SKIP`/`FAIL` 处理、结果复用/必需检查补跑与无脚本兜底，并同步精简版 AGENTS、handoff 模板、`/.memory` 文档与合并矩阵；后续继续按真实试用反馈迭代、继任演练与可选审计脚本化验证。
