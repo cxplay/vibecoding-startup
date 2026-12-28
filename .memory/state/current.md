@@ -1,6 +1,6 @@
 # 当前状态
 
-> 最近更新：2026-12-28（模板 1.4.0 + [Unreleased] 公开准备）
+> 最近更新：2026-12-28（模板 1.5.0）
 
 ## 项目现状
 
@@ -12,4 +12,4 @@
 
 - 任务：template-maintenance
 - 活动交接：.memory/handoffs/2026/12/20261228-template-memory-bootstrap.md
-- 摘要：当前模板发布 1.4.0（`memory_schema` 仍为 1.0.0）：1.1.x–1.4.0 已包含 Betterleaks 可选泄露扫描/静默/裸 SemVer、会话脚本 `-StagedOnly`/`-SummaryOnly`、会话检查显著性与暂存后提交门禁及已发布 tags `v1.1.0`–`v1.4.0`；`CHANGELOG.md` `[Unreleased]` 记录公开仓库准备变更（整仓库 `MIT OR CC0-1.0` 双许可 `LICENSE*`、README agent 安装/升级提示与 License、升级指南 AI 辅助升级、`.github/workflows/release.yml` 自动从 CHANGELOG 小节发布 GitHub Release），暂不升级 `template_release`（保持 1.4.0，未创建新 tag），待后续统一发布；后续继续按真实试用反馈迭代、继任演练与可选审计脚本化验证。
+- 摘要：当前模板发布 1.5.0（`memory_schema` 仍为 1.0.0）：1.1.x–1.4.0 已包含 Betterleaks 可选泄露扫描/静默/裸 SemVer、会话脚本 `-StagedOnly`/`-SummaryOnly`、会话检查显著性与暂存后提交门禁；1.5.0 加入整仓库 `MIT OR CC0-1.0` 双许可（`LICENSE*`）、README agent 安装/升级提示与 License/协作指南、`.github/workflows/release.yml` 自动从 CHANGELOG 小节发布 GitHub Release、设计哲学第 12 节局限与非目标及模板/根工作流 1.1/隐私可见性边界（模板运行脚本与行为无变化）；`v1.4.0` 公开 tag 保留不动，待提交后创建 `v1.5.0` tag；后续继续按真实试用反馈迭代、继任演练与可选审计脚本化验证。

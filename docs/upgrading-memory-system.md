@@ -24,7 +24,7 @@
 
 ```text
 memory_schema: 1.0.0
-template_release: 1.4.0
+template_release: 1.5.0
 ```
 
 - 它是元数据，不属于冷启动必读记忆；`/memory-audit` 与升级流程会读取它。
@@ -47,7 +47,7 @@ template_release: 1.4.0
 3. **按主要版本处理**：
    - 同一 major：按 changelog 合并模板文档/命令/配置/规则；保留目标项目自定义内容；不要覆盖已有历史记忆。
    - major 变化：按对应迁移指南逐项处理结构/字段/命名迁移，确认无误后再更新 `memory_schema`。
-   - 当前 `/memory-audit` 支持的 `memory_schema` 为 `1.x`（当前模板发布 1.4.0，`memory_schema` 1.0.0；`[Unreleased]` 未发布变更暂不升级 `template_release`）；遇到更高 major 或无法识别的格式应停止升级并询问维护者，不猜测迁移。
+   - 当前 `/memory-audit` 支持的 `memory_schema` 为 `1.x`（当前模板发布 1.5.0，`memory_schema` 1.0.0）；遇到更高 major 或无法识别的格式应停止升级并询问维护者，不猜测迁移。
 4. **手动合并**：`AGENTS.md`、`.memory/README.md`、`opencode.json`、命令与检查清单可能与目标项目已有定制冲突，需人工合并；不得盲目覆盖。升级过程中的编辑/验证由执行者完成；**默认不自动 `git commit`/`git push`**：由用户审阅改动后，按项目提交规范在升级分支显式暂存并提交（若用户明确要求执行者提交，也只在升级分支按项目规范提交，不 push）。
 5. **更新版本标记**：完成结构迁移并通过验证后，再创建/更新 `.memory/VERSION`（`memory_schema` 与 `template_release` 同步为目标版本；迁移前不要提前写入 1.0 的 `VERSION`）。`template_release` 只记录最近一次升级所依据的模板版本。
 6. **验证与记录**：运行 `/memory-audit`、`markdownlint-cli2`、`lychee --offline` 与占位检索（如有）；如已安装 `betterleaks`，按工作流第 10.4 节先运行泄露扫描（可接受字串由用户确认后最小范围处理，缺失可跳过）；若目标项目已有本地化 `scripts/session-check.ps1`，在 `git add` 暂存后运行并确认暂存区 Betterleaks 为 `PASS`（`SKIP` 说明原因，门禁 `FAIL` 停止；无脚本时用 `state/verify.md` 最小命令兜底；分批原子提交可用 `-StagedOnly` 仅补跑暂存区门禁）；按目标项目记忆写入权限等级记录升级结论（L0 仅提醒；L1 确认后写；L2 下 `decisions/` 正式条目需用户确认、未确认候选写入 `state/pending.md`；L3 按路由自动写入并汇报；`devlog/`/`handoff/` 按等级记录）；旧历史/归档保持可追溯；结束汇报当前未提交改动覆盖的 `template_release` 范围与已提交/未提交边界（多补丁合并在一个提交时在提交正文注明覆盖范围）。
@@ -86,7 +86,7 @@ template_release: 1.4.0
    - `index.md`：按 1.0.0 重新整理为当前状态入口 + 决策表 + 活动 handoff 表（含 task/现场）；历史项可按归档规则处理并登记 `archive/INDEX.md`。
 4. **保留与去重**：旧 `state/verify.md` 只保留检查命令/链接；旧决策/日志/交接的重复历史可保留在归档或原路径并在 `index.md`/归档索引登记，不静默删除；事故/规则如需新增按 1.0.0 模板补记；重命名/移动后扫描 **`.memory/`、`AGENTS.md`、`README.md`、`doc/`** 中指向旧 `decisions/NNNN-*` / 旧扁平 devlog/handoff 的引用并更新（旧路径只允许保留在 `refs`、归档原文或迁移说明中，不作为活动链接；扫描时区分这些位置，避免误报）。
    - 归档旧原型原文后核对与升级前快照一致（如 `git diff`/哈希比对），防止后续模板复制误覆盖归档副本。
-5. **验证与写入版本**：运行 `/memory-audit` 检查结构、链接、索引、版本标记与跨文件引用；人工审查新旧记忆对照；将迁移记录写为一条决策或 devlog；确认通过后再创建 `.memory/VERSION`，写入 `memory_schema: 1.0.0` / `template_release: 1.4.0`（不在迁移前提前写入；如仅按当前参考版本填写，以上游 `template/.memory/VERSION` 为准，并核对与根 `.memory/VERSION` 一致）。
+5. **验证与写入版本**：运行 `/memory-audit` 检查结构、链接、索引、版本标记与跨文件引用；人工审查新旧记忆对照；将迁移记录写为一条决策或 devlog；确认通过后再创建 `.memory/VERSION`，写入 `memory_schema: 1.0.0` / `template_release: 1.5.0`（不在迁移前提前写入；如仅按当前参考版本填写，以上游 `template/.memory/VERSION` 为准，并核对与根 `.memory/VERSION` 一致）。
 
 ## 5. `/memory-audit` 版本检查
 

@@ -4,12 +4,23 @@
 
 > 这是**模板仓库**：`template/` 下的内容按目标项目根目录布局组织，供手动复制/合并；同时本仓库自身也作为自包含的“目标项目”接入同一套记忆系统（根目录 dogfooding 配置见下），用于真实维护与验证模板。模板不绑定语言、框架或项目架构，项目特定内容以 `TODO(project)` 项目占位注释标注，由目标项目的 agent 或人分析仓库后补全。
 
+## 适用边界（何时适合/不适合）
+
+记忆系统是提高 AI 会话连续性与可交接性的可选工程层，不是项目治理、代码质量或安全合规的替代品：
+
+- **最佳引入时机**：第一个可运行 demo/原型产出后、开始积累决策与交接成本时；成熟项目中途引入只整理现有且可验证的文档/提交，不补造“当时的历史”。
+- **需要 AI agent 参与**：无稳定 AI agent 协作的纯人类团队通常更适合 README/ADR/issue tracker 等传统文档驱动方式。
+- **不能替代协作与质量**：不解决团队权责与共识，不提供第三方事实核查，也不提升代码质量或架构优越性；仍需评审、测试与工程判断。
+- **成本与规模**：强制全量阅读或每步必写会拖慢进度；`.memory/` 长期可能膨胀（尤其 monorepo），应把记忆视为可拆分、分离或卸载的可选知识层。
+- **隐私与安全**：凭据扫描只能降低密钥/token 等风险，无法防止个人癖好或价值观被记录后暴露；仓库内记忆默认与仓库同等可见（公开仓库即公开），只写项目事实与可验证证据，敏感项目使用私有仓库/访问控制或分离高敏记忆，写入前先做隐私审阅。
+- 完整设计依据见维护者文档 [`docs/memory-system-design-philosophy.md`](docs/memory-system-design-philosophy.md) 第 12 节；模板内使用规则以 `template/` 内自包含文档为准。
+
 ## 包含什么
 
 ```text
 vibecoding-startup/
 ├── README.md                          本文件：使用说明与复制清单
-├── CHANGELOG.md                       模板仓库发布记录（当前 1.4.0；含 [Unreleased] 未发布变更）
+├── CHANGELOG.md                       模板仓库发布记录（当前 1.5.0）
 ├── LICENSE                            双许可说明（MIT OR CC0-1.0）
 ├── LICENSE-MIT                        MIT License 全文
 ├── LICENSE-CC0                        CC0 1.0 Universal 全文
@@ -81,14 +92,14 @@ vibecoding-startup/
 推荐直接把本仓库公开地址交给目标项目的 OpenCode agent，让它自行读取上游说明并完成安装与项目适配；也可以继续按下方[手动安装与适配步骤](#手动安装与适配步骤)手工复制（手动步骤也是 agent 应遵循的复制/合并清单）。
 
 - 上游仓库：<https://github.com/cxplay/vibecoding-startup>
-- 建议在提示中指定版本/tag（如 `v1.4.0`）以保证可复现；未指定时要求 agent 使用最新已发布 Git tag（并与 `CHANGELOG.md` 交叉核对），并在汇报中写明请求版本、实际检出的 tag 与 commit。
+- 建议在提示中指定版本/tag（如 `v1.5.0`）以保证可复现；未指定时要求 agent 使用最新已发布 Git tag（并与 `CHANGELOG.md` 交叉核对），并在汇报中写明请求版本、实际检出的 tag 与 commit。
 - agent 应先将上游仓库读取或克隆到系统临时目录（如 `git clone --depth 1 --branch <tag>`，不要克隆进当前项目，完成后清理），只使用上游 `template/` 与适配文档；**不要复制上游根目录内容**（`.memory/`、`LICENSE*`、`README.md`、`CHANGELOG.md`、`docs/`、根自举 `AGENTS.md`/`opencode.json`/`scripts/`/`ENVIRONMENT_CHECKLIST.md` 等）。
 
 可直接复制以下提示给 agent：
 
 ```text
 请把 https://github.com/cxplay/vibecoding-startup 作为上游模板，安装到当前项目并按上游文档完成适配。
-目标版本：v1.4.0（可改为其他已发布 tag；留空则使用最新已发布 Git tag，并与 CHANGELOG.md 交叉核对）
+目标版本：v1.5.0（可改为其他已发布 tag；留空则使用最新已发布 Git tag，并与 CHANGELOG.md 交叉核对）
 
 要求：
 1. 先获取上游仓库（直接读取仓库页面/文件，或克隆到系统临时目录并检出目标 tag；若无法访问，先停下来询问我，不要猜测文件内容）。读取上游 README.md、template/、docs/adapt-to-project.md 与上游 template/.memory/VERSION（并核对根 .memory/VERSION 一致，不一致则停止询问）；确认要安装的 template_release，并在计划中写明请求版本、实际检出的 tag 与 commit。
@@ -111,7 +122,7 @@ vibecoding-startup/
 
 ```text
 请把 https://github.com/cxplay/vibecoding-startup 作为上游模板，升级当前项目使用的模板版本。
-目标版本：v1.4.0（可改为其他已发布 tag；留空则使用最新已发布 Git tag，并与 CHANGELOG.md 交叉核对）
+目标版本：v1.5.0（可改为其他已发布 tag；留空则使用最新已发布 Git tag，并与 CHANGELOG.md 交叉核对）
 
 要求：
 1. 先获取上游仓库（直接读取页面/文件，或克隆到系统临时目录并检出目标 tag；若无法访问先询问我，不要猜测）。读取当前项目 .memory/VERSION、上游 template/.memory/VERSION（并核对上游根 .memory/VERSION 一致，不一致则停止询问）、上游 CHANGELOG.md 与 docs/upgrading-memory-system.md，比较 memory_schema 与 template_release，列出从当前 template_release 到目标版本之间的每一个发布版本及全部「目标项目合并矩阵」（不得只读目标版本矩阵；必要时参考 docs/upgrading-memory-system.md 第 7 节），汇总新增文件与逐文件动作；在计划中写明请求版本、实际检出的 tag 与 commit。若我指定 tag/版本时以指定为准。若目标项目缺少 .memory/VERSION，不要直接假定为 0.x，先核对原型指纹，指纹不明或结构混合则停止询问。
@@ -128,9 +139,9 @@ vibecoding-startup/
 
 ## 版本与升级
 
-- 当前模板发布版本：**1.4.0**（`[Unreleased]` 中尚有未发布的公开准备变更）；记忆系统格式版本（`memory_schema`）：**1.0.0**。
+- 当前模板发布版本：**1.5.0**；记忆系统格式版本（`memory_schema`）：**1.0.0**。
 - 发布记录见 [`CHANGELOG.md`](CHANGELOG.md)；版本标记位于 `template/.memory/VERSION` 与根 `.memory/VERSION`。
-- 升级/迁移（含 `0.x` 原型 → `1.0.0`、`1.0.0 → 1.0.1/1.0.2/1.0.3/1.0.4/1.0.5/1.1.0/1.1.1/1.2.0/1.2.1/1.3.0/1.4.0`）见 [`docs/upgrading-memory-system.md`](docs/upgrading-memory-system.md)；目标项目升级前先核对双方 `.memory/VERSION`（上游以 `template/.memory/VERSION` 为准），按对应版本合并矩阵合并（可交给 agent 按上方「升级」提示执行），不自动重写历史记忆。
+- 升级/迁移（含 `0.x` 原型 → `1.0.0`、`1.0.0 → 1.0.1/1.0.2/1.0.3/1.0.4/1.0.5/1.1.0/1.1.1/1.2.0/1.2.1/1.3.0/1.4.0/1.5.0`）见 [`docs/upgrading-memory-system.md`](docs/upgrading-memory-system.md)；目标项目升级前先核对双方 `.memory/VERSION`（上游以 `template/.memory/VERSION` 为准），按对应版本合并矩阵合并（可交给 agent 按上方「升级」提示执行），不自动重写历史记忆。
 - 维护者发布：推送 `vX.Y.Z` tag 后，[`.github/workflows/release.yml`](.github/workflows/release.yml) 自动校验 tag 与根/模板 `.memory/VERSION` 一致，并从 `CHANGELOG.md` 对应 `## [X.Y.Z]` 小节生成 GitHub Release（含完整 CHANGELOG 链接）；**release notes 只需维护 `CHANGELOG.md` 单一来源**，无需另写一份。
 
 ## 手动安装与适配步骤
@@ -203,6 +214,13 @@ vibecoding-startup/
 - **环境检查分级**：核心必需（OpenCode 二选一、Git、ripgrep）缺失为 `FAIL`；质量工具（Node/npm、`markdownlint-cli2`、`lychee`）缺失为 `INFO`、已安装但检查失败为 `FAIL`；安全增强（可选推荐：`betterleaks`）缺失为 `INFO`，已安装但扫描错误或命中疑似泄漏为 `FAIL`（只报告位置并提示处理，不自行修复）；可选工具（`yq`、`glow`、`delta`、`fzf`）为 `INFO`。
 - **项目特定内容只给占位**：`AGENTS.md` 的项目速览/不变量/仓库地图/任务入口等、`.memory/state/verify.md` 的检查命令、`.memory/state/current.md` 的项目现状、`.memory/index.md` 的相关文档、指南与检查清单中的项目工具链，均用 `TODO(project)` 注释标注，由适配步骤中的 agent 分析后填写。
 - **范围之外**：不做全局命令安装/命名空间（若项目已有同名命令，按项目自身模式处理）、不做插件、不做上下文比例自动提醒；核心是用户可控的写入权限、可审查的仓库记忆与渐进式读取。
+
+## 协作指南（贡献者要求）
+
+- **必须使用本模板仓库规范的开发环境进行模板扩展**：基于本仓库根目录的 `AGENTS.md`、`.memory/`、`.opencode/commands/`、`opencode.json`、`.markdownlint-cli2.jsonc`、`scripts/session-check.ps1` 与 `docs/ai-development-workflow.md` 工作流开展开发；遵守根 `AGENTS.md` 的记忆写入权限、提交规范、会话启动/收尾检查、任务模型与验证要求。
+- **必须启用记忆系统**：外部提交须附带相应的根 `.memory/` 记忆历史（按本次变更实际情况记录 handoff、devlog、决策/规则/pending 等），说明变更依据、验证证据与当前状态；**项目不接受没有记忆历史的外部变更/PR**。
+- 提交前运行项目最小验证与会话检查（见 `AGENTS.md` 与 `.memory/state/verify.md`），并遵循许可与安全边界；贡献仍需维护者审核。
+- 提交 pull request 或补丁即表示同意贡献按 `MIT OR CC0-1.0` 双许可提供（inbound = outbound，详见下方 License）。
 
 ## License
 

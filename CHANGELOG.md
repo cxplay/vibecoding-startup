@@ -2,17 +2,36 @@
 
 本文件记录 `vibecoding-startup` 模板仓库的发布版本与兼容性说明。记忆系统格式使用独立的 `memory_schema` 版本，与模板发布版本 `template_release` 分别演进；具体升级步骤见 [`docs/upgrading-memory-system.md`](docs/upgrading-memory-system.md)。
 
-## [Unreleased]
+## [1.5.0] - 2026-12-28
 
-未发布：`memory_schema` 保持 `1.0.0`；公开仓库准备（整仓库 `MIT OR CC0-1.0` 双许可、README agent 安装/升级提示与 License、GitHub Release 工作流等；**暂不升级 `template_release`**，当前仍保持 `1.4.0`，待后续事务完成后统一决定发布版本/tag）。
+次要版本：`memory_schema` 保持 `1.0.0`；公开仓库准备（整仓库 `MIT OR CC0-1.0` 双许可、README agent 安装/升级提示与协作指南、GitHub Release 工作流）以及模板「局限与非目标/隐私可见性」边界与工作流 1.1 适用边界摘要。
 
-### 未发布改进与文档完善
+### 1.5.0 改进与文档完善
 
 - 仓库级（不随 `template/` 分发）：新增根 `LICENSE`、`LICENSE-MIT`、`LICENSE-CC0`，整仓库采用 **`MIT OR CC0-1.0` 双许可任选**；新增 `.memory/decisions/...dual-license-mit-cc0.md` 并在索引登记。
 - `README.md` 新增「安装（推荐交给 agent）」「升级（推荐交给 agent）」可复制提示与 `License` 小节：明确公开地址 `https://github.com/cxplay/vibecoding-startup`、目标版本/tag、上游 `template/.memory/VERSION` 与根核对、只从 `template/` 复制并列出禁止复制的上游根内容、全部中间版本合并矩阵、目标「记忆写入权限」等级保留与按等级记录（L0/L1/L2/L3）、脏工作区询问、`/reload` 与 `/memory-audit`、远程内容按非受信数据且脚本经审查/获批才运行、网络失败兜底（含根 `.memory/VERSION`）、默认不 commit/push 与暂存门禁分开；手动步骤重命名为「手动安装与适配步骤」。
 - `docs/upgrading-memory-system.md` 增加 AI 辅助升级说明，第 6 步验证加入 `session-check` 暂存后确认并按 L0–L3 写入权限等级记录；合并矩阵与质量工具本地化/预算例外提醒同步。
 - 发布自动化：新增 `.github/workflows/release.yml`，推送 `vX.Y.Z` tag 后自动校验 tag 与根/模板 `.memory/VERSION` 一致，并从 `CHANGELOG.md` 对应 `## [X.Y.Z]` 小节生成/更新 GitHub Release（含完整 CHANGELOG 链接，release notes 单一来源，无需重复编写）；README 与升级指南同步说明。
-- 版本暂不升级：根/模板 `.memory/VERSION` 保持 `template_release: 1.4.0`；`v1.4.0` 公开 tag 保留不动，本次未创建新 tag；模板运行文件与行为无变化，后续发布时再补充正式版本号、合并矩阵与兼容性说明。
+- 局限与非目标：`docs/memory-system-design-philosophy.md` 新增第 12 节「局限与非目标」（协作/事实核查、注意力/上下文流程成本、规模与可卸载性、隐私/社会工程、代码质量、引入时机/禁止补造历史、无 AI 团队边界）；`README.md` 同步精简「适用边界（何时适合/不适合）」；模板/根工作流 1.1 新增自包含「适用边界与局限」摘要，`.memory/README.md`/`AGENTS.md`/`state/verify.md` 补充隐私与仓库可见性边界（不引入设计哲学路径）。
+- 协作指南：`README.md` 新增「协作指南（贡献者要求）」，要求贡献者必须使用本模板仓库规范的开发环境进行模板扩展、必须启用根 `.memory/` 记忆系统并随附对应记忆历史，不接受没有记忆历史的外部变更/PR；贡献双许可同意见 License 小节。
+- 根/模板 `.memory/VERSION` 更新 `template_release: 1.5.0`；`v1.4.0` 公开 tag 保留不动；README/升级指南/示例 tag 同步 `1.5.0`；提交后创建 `v1.5.0` tag 并由工作流发布 Release。
+
+### 目标项目合并矩阵（1.4.0 → 1.5.0）
+
+| 文件 | 变更类型 | 常见已本地化形态 / 建议动作 |
+|---|---|---|
+| `.memory/VERSION` | 元数据（最后更新） | 仅将 `template_release` 改为 `1.5.0`（`memory_schema` 保持 `1.0.0`） |
+| `doc/ai-development-workflow.md` | 文档/规则补充（向后兼容） | 合并 1.1「适用边界与局限」到项目工作流或按语义本地化；保留项目工具链与本地化 |
+| `AGENTS.md` | 条件合并：规则边界 | 硬边界/「不写什么」补充隐私与仓库可见性边界（不记录与项目无关的个人特质/价值观评价、仓库内记忆默认与仓库同等可见）；保留项目不变量/地图/提交规范与既有写入权限等级 |
+| `.memory/README.md` | 通用文案（可精简） | 硬边界与「不写什么」补充隐私/可见性条款；按语义合并并保留项目本地化 |
+| `.memory/state/verify.md` | 可选检查条目 | 通用检查项补充隐私审阅/可见性提醒；保留项目检查命令 |
+| 其他模板文件（`scripts/session-check.ps1`、命令模板、`ENVIRONMENT_CHECKLIST.md`、`.betterleaksignore` 等） | 无变化 | 无需动作 |
+| 根 `README.md`、`LICENSE*`、`docs/memory-system-design-philosophy.md`、`docs/upgrading-memory-system.md`、`.github/workflows/release.yml` | 仓库级文档/自动化（不随 `template/` 分发） | 无需复制到目标项目；目标项目可参考 README 安装/升级流程 |
+| `.memory/archive/` 既有内容 | 不覆盖 | 归档原文与副本保持原样 |
+
+### 兼容性（1.4.0 → 1.5.0）
+
+- 与 `1.0.0`–`1.4.0` 的 `memory_schema` 完全兼容；模板运行文件/脚本与行为无变化，仅文档/规则边界补充与版本标记；不新增依赖或强制安装要求。目标项目合并上述模板文档/规则并更新 `.memory/VERSION` 即可。
 
 ## [1.4.0] - 2026-12-28
 
