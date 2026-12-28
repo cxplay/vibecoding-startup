@@ -1,6 +1,6 @@
 # 当前状态
 
-> 最近更新：2026-12-28（模板 1.3.0）
+> 最近更新：2026-12-28（模板 1.4.0）
 
 ## 项目现状
 
@@ -12,4 +12,4 @@
 
 - 任务：template-maintenance
 - 活动交接：.memory/handoffs/2026/12/20261228-template-memory-bootstrap.md
-- 摘要：当前模板发布 1.3.0（`memory_schema` 仍为 1.0.0）：在 1.1.x Betterleaks 可选泄露扫描/`--log-level warn`/裸 SemVer 与 `.betterleaksignore` 基线、1.2.x 项目本地化会话脚本 `scripts/session-check.ps1` 基础上，依据新反馈并吸收 4 份子代理评审，提高 session-check 在 AGENTS/记忆模板与 `/resume`/`/recap`/提交前节点中的显著性，明确默认触发、暂存后提交门禁（暂存区 `PASS`、门禁 `FAIL` 停止）、`SKIP`/`FAIL` 处理、结果复用/必需检查补跑与无脚本兜底，并同步精简版 AGENTS、handoff 模板、`/.memory` 文档与合并矩阵；后续继续按真实试用反馈迭代、继任演练与可选审计脚本化验证。
+- 摘要：当前模板发布 1.4.0（`memory_schema` 仍为 1.0.0）：在 1.1.x Betterleaks 可选泄露扫描/静默/裸 SemVer、1.2.x 会话脚本 `scripts/session-check.ps1`、1.3.0 会话检查显著性与暂存后提交门禁基础上，吸收两份下游反馈新增 `-StagedOnly`（分批提交仅补跑暂存区 Betterleaks 门禁）与 `-SummaryOnly`（完整日志写临时文件、仅输出汇总与失败末尾），同步升级指南/合并矩阵/质量工具本地化口径，并补建缺失本地 annotated tags `v1.1.0`–`v1.3.0`；后续继续按真实试用反馈迭代、继任演练与可选审计脚本化验证。
