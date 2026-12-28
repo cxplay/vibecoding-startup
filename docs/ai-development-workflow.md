@@ -32,7 +32,7 @@
 - 手动 compaction（`opencode api post /api/session/<session_id>/compact --data '{}'`；本机命令名可能是 `opencode-cli`）仍然可用，作为应急手段，但**不会**写入 `.memory/`，不能替代 `/recap`；
 - 项目级 `permissions` 拒绝 `git push`（OpenCode V2 配置），由工具层兜底，而不只依赖提示词约束。
 
-**可配置写入权限（默认 L2）**：完全依赖用户自觉执行命令会让记忆管理被人遗忘；完全交给 AI 又可能让防御性模型写入噪音。因此输出由用户在适配/初始化时选择**单一写入权限等级**（`L0`–`L3`，写在 `AGENTS.md`「记忆写入权限」，完整定义见 `.memory/README.md`）：用户显式 `/remember`、`/checkpoint`、`/recap` 在任何等级下始终有效，用户当前会话的明确禁止/降级优先于项目等级。默认 `L2 低风险自动`：AI 可在触发点自动写入 `state/current.md`、`state/open-issues.md`、`state/pending.md`（待确认草稿）、有已验证结论的 `devlog/` 与 `handoffs/`；`decisions/`、`incidents/`、`rules.md` 的正式条目仍需用户确认或显式命令。所有等级共同硬边界：不自动 commit/push、不删除改写历史、不写密钥、不写推测或无关细节、无实质新增不写、来源标签不得洗白、自动写入后汇报。
+**可配置写入权限（默认 L2）**：完全依赖用户自觉执行命令会让记忆管理被人遗忘；完全交给 AI 又可能让防御性模型写入噪音。因此输出由用户在适配/初始化时选择**单一写入权限等级**（`L0`–`L3`，写在 `AGENTS.md`「记忆写入权限」，完整定义见 `.memory/README.md`）：用户显式 `/remember`、`/checkpoint`、`/recap` 在任何等级下始终有效，用户当前会话的明确禁止/降级优先于项目等级。默认 `L2 低风险自动`：AI 可在触发点自动写入 `state/current.md`、`state/open-issues.md`、`state/pending.md`（待确认草稿）、有已验证结论的 `devlog/` 与 `handoffs/`；`decisions/`、`incidents/`、`rules.md` 的正式条目仍需用户确认或显式命令。所有等级共同硬边界：不自动 commit/push、不删除改写历史、不写密钥、不写推测或无关细节、不记录与项目无关的个人特质/人格/价值观评价（仓库内记忆默认与仓库同等可见）、无实质新增不写、来源标签不得洗白、自动写入后汇报。
 
 **禁用自动压缩的代价与兜底**：需要在上下文将满前固化记忆，否则新会话会从旧状态起步；长任务/排障中可能来不及 `/recap`。在 L2/L3 下 agent 可在上下文临近/会话结束/任务切换等触发点自动 `recap` 固化交接；L0/L1 仍依赖用户触发或确认；任何等级都可用 `/checkpoint` 保存当前焦点，或新会话从 `git status`/`git diff` + `state/current.md` 重建现场后再补记。
 
@@ -127,7 +127,7 @@ ENVIRONMENT_CHECKLIST.md           环境只读检查清单
 | `L2 低风险自动（默认）` | 在触发点自动写入常规、可验证记忆与待确认草稿并汇报 | `state/current.md`、`state/open-issues.md`、`state/pending.md`（草稿）、有已验证结论的 `devlog/`、`handoffs/`（等效 `/recap`）；`decisions/`、`incidents/`、`rules.md` 的正式条目仍需用户确认或显式命令（未确认候选写 `state/pending.md`） |
 | `L3 全面主动` | 在触发点自动按路由写入全部类型并汇报 | 全部：`devlog/`、`decisions/`、`handoffs/`、`incidents/`、`rules.md`、`state/open-issues.md`、`state/current.md`、`state/pending.md` |
 
-所有等级共同硬边界：不自动 `git commit`/`git push`（提交仍需 `/commit`）；不删除/改写历史记忆；不新建未达到标准的事故；不写密钥/凭据/大段日志；只写有长期价值的结论、决策、验证证据、可复用踩坑或事故案件，不写推测、过程性防御分析、流水账或无关细节；无实质新增不写；自动写入后简短汇报。触发点：上下文约 70%–80%/会话结束、任务完成或切换、排除高概率假设、破坏性/长耗时命令前、连续 3–5 条命令无新进展、发现值得留存的决策或异常提示。
+所有等级共同硬边界：不自动 `git commit`/`git push`（提交仍需 `/commit`）；不删除/改写历史记忆；不新建未达到标准的事故；不写密钥/凭据/大段日志；不记录与项目无关的个人特质、人格或价值观评价，仓库内记忆默认视为与仓库同等可见（公开仓库即公开）；只写有长期价值的结论、决策、验证证据、可复用踩坑或事故案件，不写推测、过程性防御分析、流水账或无关细节；无实质新增不写；自动写入后简短汇报。触发点：上下文约 70%–80%/会话结束、任务完成或切换、排除高概率假设、破坏性/长耗时命令前、连续 3–5 条命令无新进展、发现值得留存的决策或异常提示。
 
 ### 写入决策门、来源标签与复发门槛
 
@@ -172,7 +172,7 @@ ENVIRONMENT_CHECKLIST.md           环境只读检查清单
 - 仅用户显式 `/remember`、`/checkpoint`、`/recap`，或按所选写入等级授权时才写；默认不写；写入前过写入决策门，来源标签不洗白。
 - 冷启动只读 `state/current.md`、`state/verify.md`、`state/open-issues.md`、`state/pending.md` 未处理摘要、`index.md`、`rules.md` 顶部索引；按需加载，不默认读全 `.memory/` 或 `archive/`。
 - 写入路由：决策 → `decisions/YYYY/MM/YYYYMMDD-<slug>.md`；规则/死路 → `rules.md`；已验证结论 → `devlog/YYYY/MM/YYYYMMDD-<slug>.md`；未确认候选 → `state/pending.md`；事故 → `incidents/`；未决 → `state/open-issues.md`；焦点 → `state/current.md`；会话交接 → `/recap` 生成 `handoffs/YYYY/MM/YYYYMMDD-<slug>.md`（每个 `(task, branch, worktree)` 现场最多一份 active）。
-- 硬边界：不写密钥/凭据/大段日志/完整代码/推测与无关细节；不静默删改历史（合规受控擦除例外）；归档/清理需用户确认；不自动 commit/push；来源标签不得洗白。
+- 硬边界：不写密钥/凭据/大段日志/完整代码/推测与无关细节；不记录与项目无关的个人特质、人格或价值观评价，仓库内记忆默认视为与仓库同等可见（公开仓库即公开）；不静默删改历史（合规受控擦除例外）；归档/清理需用户确认；不自动 commit/push；来源标签不得洗白。
 - 会话开始按冷启动读取；会话结束/切任务前提醒用户 `/recap`（L2/L3 可按等级自动固化并汇报）。完整规则见 `.memory/README.md` 与 `docs/ai-development-workflow.md`。
 ````
 
