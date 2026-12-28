@@ -9,8 +9,8 @@
 | 规则主题 | 权威落点 | 其他位置 |
 |---|---|---|
 | 写入权限 L0–L3、写入决策门、来源标签、预算、归档约定 | 本文件（`.memory/README.md`） | `AGENTS.md` 保留当前等级与摘要并指向本文件；工作流文档只做摘要引用 |
-| 提交规范、原子拆分、提交信息格式 | `AGENTS.md`「提交规范（`/commit`）」 | `.opencode/commands/commit.md` 只保留触发句；工作流文档示例引用 |
-| 会话启动/收尾检查默认触发与结果处理 | `AGENTS.md`「会话启动/收尾检查」 | 工作流 5.4 节说明脚本契约与适配建议 |
+| 提交规范、原子拆分、提交信息格式 | `AGENTS.md`「提交规范（`/commit`）」（已按需拆分时按根索引/同名存根读取对应切片，切片与根同权威） | `.opencode/commands/commit.md` 只保留触发句；工作流文档示例引用 |
+| 会话启动/收尾检查默认触发与结果处理 | `AGENTS.md`「会话启动/收尾检查」（已按需拆分时按根索引/同名存根读取对应切片） | 工作流 5.4 节说明脚本契约与适配建议 |
 | 当前离线环境工具链/命令名 | `AGENTS.md` / `ENVIRONMENT_CHECKLIST.md` | 工作流文档按需说明，不重复维护完整规则 |
 | 操作流程与命令示例 | `docs/ai-development-workflow.md` | 不复制完整规则，引用上述权威文件 |
 
@@ -29,7 +29,7 @@
 | **L2 低风险自动（默认）** | 在触发点自动写入常规、可验证记忆，并把未确认高价值候选写入待确认草稿队列并汇报 | `state/current.md`、`state/open-issues.md`、`state/pending.md`（草稿）、有已验证结论的 `devlog/`、`handoffs/`（等效 `/recap`）；`decisions/`、`incidents/`、`rules.md` 的正式条目仍需用户确认或显式命令 |
 | **L3 全面主动** | 在触发点自动按写入路由写入全部记忆类型并汇报 | 全部：`devlog/`、`decisions/`、`handoffs/`、`incidents/`、`rules.md`、`state/open-issues.md`、`state/current.md`、`state/pending.md` |
 
-**优先级**：用户当前会话中的明确指令/禁止 > 本项目写入等级 > AI 默认行为。用户显式执行 `/remember`、`/checkpoint`、`/recap` 在任何等级下始终有效；用户说「本次不要写」等即临时降级。
+**优先级**：用户当前会话中的明确指令/禁止 > 本项目写入等级 > AI 默认行为。用户显式执行 `/remember`、`/checkpoint`、`/recap` 在任何等级下始终有效；用户说「本次不要写」等即临时降级。`/agents-md-slice`、`/template-localization` 的方案确认写入须逐项列明拟改 `.memory/` 文件并获用户明确确认（任何等级修改非自动白名单 `.memory/` 文件须确认；L0/L1 下所有 `.memory/` 文件逐项确认）；不改变用户所选等级。
 
 **所有等级的硬边界**：
 
@@ -87,6 +87,7 @@
 | `/checkpoint [备注]` | 轻量快照，只覆写 `state/current.md` 的「当前焦点」；不写 devlog/交接 |
 | `/memory-audit` | 审计 `.memory/`：断链、索引漏项、过期/失效、重复、任务/生命周期、预算、泄密；支持可选的继任演练（Project Succession Drill） |
 | `/commit [范围或备注]` | 按 `AGENTS.md` 已声明提交规范将当前相关改动拆分为原子提交（不 push；项目 `permissions` 也拒绝） |
+| `/agents-md-slice` / `/template-localization`（可选，均先方案确认） | 前者将大型 `AGENTS.md` 低频详情无损切片到目标目录 `doc/agents/`（根自举 `docs/agents/`），保留常驻核心/逐字摘录存根与按需索引、重跑默认 no-op；后者在模板安装/升级对齐后按项目事实具体化路径/命令/工具并维护 `state/verify.md` 可选本地化基线（≤12 非空行，默认只具体化、删除/折叠逐项确认）。均不改历史/业务代码/安全红线/权限等级 |
 
 > **隐藏目录提醒**：`.memory/` 与 `.opencode/` 以点开头，shell 里 `rg pattern` 默认跳过它们。推荐检索命令：`rg --hidden --no-ignore -n "关键字" .memory`（`--no-ignore` 同时绕过 `.gitignore`/`.git/info/exclude` 等忽略规则）。PowerShell 列目录用 `Get-ChildItem -Force`。不要因为普通搜索没结果就认为记忆不存在。详见 [`docs/ai-development-workflow.md`](../docs/ai-development-workflow.md) 第 10.5 节。
 
@@ -144,7 +145,7 @@
 
 | 层级 | 载体 | 加载策略 |
 |---|---|---|
-| **Hot** | `AGENTS.md` 不变量、`state/current.md`、`state/verify.md`、`state/open-issues.md`、`state/pending.md` 未处理摘要、`index.md`、`rules.md` 顶部索引、活动 handoff 指针 | 冷启动必读 |
+| **Hot** | `AGENTS.md` 不变量与按需加载索引（切片按索引条件加载）、`state/current.md`、`state/verify.md`、`state/open-issues.md`、`state/pending.md` 未处理摘要、`index.md`、`rules.md` 顶部索引、活动 handoff 指针 | 冷启动必读；切片/目标规范按索引按需加载 |
 | **Warm** | `decisions/` 详情、`rules.md` 详情、仍被任务引用的近期 devlog、active incidents、任务交接 | 按任务线索/路径/症状按需加载 |
 | **Cold / Archive** | `.memory/archive/`：被取代/失效规则与决策、完成/被取代 handoff、关闭事故、无活跃引用的历史 devlog、已解决 open-issues、已处理 pending、归档的失效规则原文 | 仅显式检索（`archive/INDEX.md` 或 `rg .memory/archive`），不参与冷启动 |
 
@@ -164,7 +165,7 @@
 
 | 记忆类型 | 信任姿态 |
 |---|---|
-| `AGENTS.md` 中人工确认的不变量/规范 | 高；操作约束的权威来源 |
+| `AGENTS.md` 中人工确认的不变量/规范，以及其按需索引指向的切片（按需加载、与根同权威） | 高；操作约束的权威来源；命中加载条件时须读取切片，不得仅凭摘要推断 |
 | `decisions/`、`rules.md`（`status: accepted/active` 且有 scope/evidence 且环境仍匹配） | 记录范围内高信任；先核对适用条件与最后验证时间 |
 | `decisions/`、`rules.md` 且 `status: needs_review` | **不得直接作为现行约束**；先按 `reopen_when`/证据复核，未确认前标注「需复验」并询问用户 |
 | `devlog/`、`incidents/` | 证据记录；以当前代码/测试/日志复核为准 |
@@ -180,9 +181,8 @@
 
 | 文件 | 建议上限 |
 |---|---|
-| `AGENTS.md` | ≤ 200 行 |
-| `state/current.md` | ≤ 40 行 |
-| `state/verify.md` | ≤ 80 行 |
+| `AGENTS.md`（及按需切片 `docs/agents/*.md`，若有） | 根 ≤ 200 行（超阈值优先 `/agents-md-slice` 或登记 INFO 例外）；切片不设强制预算，审计/命令报告根+切片总非空行/bytes，单切片 >200 提示复核，不自动再拆 |
+| `state/current.md`、`state/verify.md` | current ≤ 40 行；verify ≤ 80 行（含可选「模板本地化基线（可选）」≤ 12 非空行，由 `/template-localization` 维护 `base_template_release`/`localized_scope` 等） |
 | `state/open-issues.md`、`state/pending.md` | ≤ 60 行 |
 | `index.md`、`archive/INDEX.md` | ≤ 200 行；其中 `index.md` 决策表 >80 行触发按主题/顶层目录拆分或建 `.memory/topics/<area>.md` 局部索引（全局索引只留指针） |
 | `rules.md` 顶部索引 | ≤ 50 行（详情按需读取） |

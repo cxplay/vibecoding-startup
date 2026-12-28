@@ -55,7 +55,7 @@
 
 ```text
 opencode.json（或 opencode.jsonc / .opencode/opencode.json(c)） 项目级 OpenCode 配置（禁用自动 compaction、拒绝 git push）
-.opencode/commands/*.md            项目命令（/recap、/resume、/remember、/checkpoint、/memory-audit、/commit）
+.opencode/commands/*.md            项目命令（核心：/recap、/resume、/remember、/checkpoint、/memory-audit、/commit；可选：/agents-md-slice、/template-localization）
 .memory/                           agent 记忆（随仓库提交）
 AGENTS.md                          agent 的项目指南与项目不变量
 docs/ai-development-workflow.md     本文件
@@ -151,7 +151,7 @@ ENVIRONMENT_CHECKLIST.md           环境只读检查清单
 
 **信任层级**：`AGENTS.md` 人工确认的不变量为操作权威；`decisions/`、`rules.md` 在 `status: accepted/active` 且有 scope/evidence 且环境仍匹配时范围内可信；`status: needs_review` 的规则/决策不得直接作为现行约束，先按 `reopen_when`/证据复核并标注「需复验」；`devlog/`、`incidents/` 是证据记录（以代码/测试/日志复核为准）；`state/current.md`、`handoffs/`、`open-issues.md` 是低信任工作快照（需 git/代码/测试现场核对，旧验证标「需复验」）；`state/pending.md` 是未确认草稿，最低信任、不得作为事实引用；`index.md`、`archive/INDEX.md` 仅导航，索引与文件冲突时索引视为错误；`archive/` 或 `invalidated`/`superseded` 条目只作历史参考。**证据优先序**：现行代码/测试/权威规格 > `[observed]` > `[stated]`（与观察矛盾需说明/询问） > `[inferred]` > `[suggested]`/pending；不是“新旧”顺序。
 
-**大小预算**（软上限，超出时重组/拆分/归档而不是停止写入；仅作预警信号，不是删除历史配额；以下行数均按**非空行**计，忽略空行，可用 `rg -c '\S' <文件>` 统计）：`AGENTS.md` ≤200 非空行、`state/current.md` ≤40 非空行、`state/verify.md` ≤80 非空行、`state/open-issues.md`/`state/pending.md` ≤60 非空行、`index.md`/`archive/INDEX.md` ≤200 非空行、`rules.md` 顶部索引 ≤50 非空行、单份 handoff ≤150 非空行。
+**大小预算**（软上限，超出时重组/拆分/归档而不是停止写入；仅作预警信号，不是删除历史配额；以下行数均按**非空行**计，忽略空行，可用 `rg -c '\S' <文件>` 统计）：`AGENTS.md` ≤200 非空行、`state/current.md` ≤40 非空行、`state/verify.md` ≤80 非空行、`state/open-issues.md`/`state/pending.md` ≤60 非空行、`index.md`/`archive/INDEX.md` ≤200 非空行、`rules.md` 顶部索引 ≤50 非空行、单份 handoff ≤150 非空行。`/agents-md-slice` 拆分后的切片不设强制预算，但审计/命令报告根+切片总非空行/bytes，单切片 >200 提示复核；`/template-localization` 可选基线小节（`state/verify.md`「模板本地化基线（可选）」）≤12 非空行。
 
 ### 大型项目精简版 AGENTS 记忆章节（可选）
 
@@ -174,7 +174,33 @@ ENVIRONMENT_CHECKLIST.md           环境只读检查清单
 - 写入路由：决策 → `decisions/YYYY/MM/YYYYMMDD-<slug>.md`；规则/死路 → `rules.md`；已验证结论 → `devlog/YYYY/MM/YYYYMMDD-<slug>.md`；未确认候选 → `state/pending.md`；事故 → `incidents/`；未决 → `state/open-issues.md`；焦点 → `state/current.md`；会话交接 → `/recap` 生成 `handoffs/YYYY/MM/YYYYMMDD-<slug>.md`（每个 `(task, branch, worktree)` 现场最多一份 active）。
 - 硬边界：不写密钥/凭据/大段日志/完整代码/推测与无关细节；不记录与项目无关的个人特质、人格或价值观评价，仓库内记忆默认视为与仓库同等可见（公开仓库即公开）；不静默删改历史（合规受控擦除例外）；归档/清理需用户确认；不自动 commit/push；来源标签不得洗白。
 - 会话开始按冷启动读取；会话结束/切任务前提醒用户 `/recap`（L2/L3 可按等级自动固化并汇报）。完整规则见 `.memory/README.md` 与 `docs/ai-development-workflow.md`。
+
+## 提交规范（/commit）
+
+- 运行期直接执行 `AGENTS.md` 已声明的项目提交规范（不探测历史风格）；新项目默认英文 Conventional Commits 类型前缀 + 简体中文主题/正文；原子拆分、显式 `git add`（禁用 `-A`/`.`）、不提交凭据/产物、不 `push`/`--amend`/`reset`/`restore`/`checkout`/`rebase`/`--no-verify`。
+- 提交前在 `git add` 暂存后运行会话检查并确认暂存区 Betterleaks `PASS`，门禁 `FAIL` 停止提交、必需检查补跑；完整规范见 `AGENTS.md`「提交规范（`/commit`）」（已按需拆分时按根索引/同名存根读取切片）。
 ````
+
+### AGENTS.md 按需无损拆分（`doc/agents/`，可选）
+
+大型项目可用可选命令 `/agents-md-slice [<AGENTS.md 绝对路径>] [补充说明]` 将 `AGENTS.md` 中低频、任务局部的章节**原文无损迁移**到目标文件相邻的按需切片目录（默认 `<目标目录>/doc/agents/`，本维护仓库根自举为 `docs/agents/`；如 `packages/api/AGENTS.md` → `packages/api/doc/agents/`），未给路径默认只处理仓库根 `AGENTS.md`；单次只处理指定目标层级，不扫描父/子/兄弟 `AGENTS.md`。命令只做文档/流程重构：不修改业务代码/配置、不改历史记忆/归档、不自动 commit/push；方案输出后结束本轮等待确认，拒绝零改动。
+
+- **根/目标 `AGENTS.md` 常驻核心**：`# AGENTS.md` 标题与定位导语；`记忆写入权限` 整节原文；`不可破坏的不变量` 整节原文；默认常驻的 `文档导航与权威顺序`；按需加载索引；被迁出且被其他文档按名称引用的同名 `##` 存根（存根为切片原文的逐字摘录/最小相关原行 + 指针，不写加载条件）与门禁摘要。索引固定 `## 按需加载索引` + 标记 `<!-- agents-md-slice:index -->`，表格列 `主题 | 何时加载 | 文档`，文档列为相对目标文件目录的真实 Markdown 链接；索引是加载条件的唯一路由源。
+- **切片契约**：切片与根 `AGENTS.md` 同权威（高于 `.memory/` 记录/摘要）；OpenCode 不会自动加载切片，命中条件时必须读取后再行动，不得仅凭摘要推断；不得把切片加入 `opencode.json` 的 `instructions` 或 agent `system`。每个主题一个文件、唯一 `#` 标题（多 `##` 合并时用综合 `#` 标题+子 `##`，避免 `MD025`/`MD024`）；正文保持原文，只做受控变更（标题层级、链接/页内锚点按实际切片位置重算、迁出指示词修正、新增索引/标记/说明/逐字摘录/指针）；`doc/agents/README.md` 可选且只说明目录用途，不维护文件清单/加载条件。切片不放入 `.memory/`、不嵌套。
+- **默认迁移与加载条件**：项目速览 → `project-overview.md`（新会话/首个非平凡任务）；环境与常用命令 → `environment.md`（运行构建/测试/lint/验证/发布或需完整环境信息；无脚本时回退 `.memory/state/verify.md` 最小命令）；仓库地图 → `repo-map.md`（修改任何文件/定位模块/判断同步范围前）；常见任务入口 → `task-entrypoints.md`（开始任何修改任务/判断同步范围前）；测试与编码约定 → `conventions.md`（修改代码或文档后、提交前）；会话启动/收尾检查 → `session-check.md`（完整触发/结果处理/边界场景，如 `-Skip*`、`no staged changes`、脚本缺失/未覆盖、复用上次结果、提交前门禁）；Agent 记忆 → `memory.md`（执行记忆命令、写入/检索 `.memory/` 或需要完整路由/边界）；提交规范 → `commit.md`（`/commit` 或任何 `git add`/`git commit` 前）；文档导航默认常驻。`仓库地图`/`常见任务入口`/`测试与编码约定` 属高频但体积大：仅单章 ≥30 非空行或相关合计 ≥60 非空行才建议迁出，否则留目标文件或合并到单一主题文件；方案须展示典型任务额外读取成本。已采用精简版记忆章节时不再重复生成 `memory.md`，不强求补齐原文不存在的摘录要点。
+- **执行与验证**：先输出方案（目标路径、证据、保留/迁出清单、逐字摘录原文与来源行号、拟改/删除文件清单、SHA-256 指纹、基线/预算与取舍）并结束本轮；确认后写入前复核指纹/拟新建路径不存在/真实路径仍在目标根内（TOCTOU），全量快照拟修改+拟删除既有文件到目标外/仓库外临时目录并记录 manifest；按行区间机械提取，禁止模型重新生成未改文本；切片追加仅限已确认的末尾追加（旧字节为新文件前缀，检查 `##` 及以下标题重名 `MD024`/`heading_dedup`）；同步活动引用时保留同名存根，非归档历史记忆不改写；拆分后移除/更新 `state/verify.md` 中 `AGENTS.md` 预算例外（键用仓库根相对目标路径）。验证含安全锚点回归、引用/计数一致、双向多重集 + 封闭归因核对、常驻锚点核对、活动文档 `lychee --offline --no-progress`、`markdownlint-cli2`、`session-check`（优先）或最小检查；失败则按快照回滚（既有 `FAIL` 不误回滚）；不自动 commit/push。
+- **重跑与形态关系**：已拆分目标再次运行默认只读检查/零改动，仅当根重新 ≥150 非空行且新增 ≥20 行可迁出内容（或 >200 无 INFO）时建议增量拆分；不重排/覆盖已有切片、不反向合并。与有损「精简版」不同：拆分是原文无损迁移，触发时默认先评估无损拆分，只有用户明确接受有损摘要才用精简版，也可记忆章节用精简版、其他长章节用无损切片。`/memory-audit` 检查索引标记/链接/切片覆盖/重复/预算并只给建议，不自动修复 `AGENTS.md` 或切片。
+
+### 模板本地化（`/template-localization`，可选）
+
+用于在**模板安装完成以及升级对齐之后**，由用户显式运行 `/template-localization [<目标层级根目录绝对路径>] [范围或补充说明]`，让项目 agent 根据项目自身实际事实把模板泛化措辞/防御性分支具体化，减少不必要探测与回退。未传路径只处理当前项目/工作区顶层；指定绝对路径只处理该层级（所有相对路径以目标层级根解析、不混用父/子层级状态、不自动处理嵌套 `AGENTS.md`）；目标须包含模板产物根 `AGENTS.md`，路径不存在/非目录时停止而不静默回退；拒绝直接指向模板源仓库 `template/` 分发骨架；模板源维护仓库根按维护仓库保护模式只处理根自举文件（排除 `template/**`、`.github/**`、`LICENSE*`、设计/发布文档等）。
+
+- **三段式职责边界**：`adapt-to-project` 初次填空（占位、L0–L3、提交规范、最小脚本基线）；`upgrading-memory-system` 合并上游变更；`/template-localization` 仓库内可重跑的「去泛化/收窄」与本地化基线维护。适配/升级只在收尾建议运行，不自动链式执行。
+- **默认只具体化**：路径/脚本/命令名/工具状态/占位与过渡提示按项目事实具体化（如 `doc/` 实际目录、`opencode` vs `opencode-cli`、活动检查/扫描列表）；删除/折叠整章、整文件或可选命令须逐项显式确认；`ENVIRONMENT_CHECKLIST.md` 不适用 OS 章节优先折叠/标注「不适用（日期/原因）」而非硬删；默认不重写 `.memory/README.md` 与工作流文档正文（仅最小路径/命令表同步）；核心 6 命令（`recap.md`、`resume.md`、`remember.md`、`checkpoint.md`、`memory-audit.md`、`commit.md`）禁删，`commit.md` 保持触发句不膨胀，不得削弱 `template-localization.md` 自身红线/保护/TOCTOU/回滚语义。
+- **红线只读/不可动**：`opencode.json(c)`/`.opencode/opencode.json(c)`、`.betterleaksignore`、`.memory/VERSION`、历史记忆/归档/已完成或被取代 handoff 只读；`.markdownlint-cli2.jsonc` 默认只读（仅用户确认的目录/忽略不匹配做最小调整，禁止删 `.memory/**/*.md`/`.opencode/commands/*.md` globs 或放宽规则掩盖告警）；不修改业务代码/构建配置/依赖/协议/schema；不改变用户选择的 L0–L3；不删除不变量、硬边界、提交/会话检查门禁；不得弱化 `session-check` 退出码/`PASS`/`FAIL`/`SKIP`/只读边界/`-StagedOnly`/`-SummaryOnly`/Betterleaks 直接管道（不加 `2>&1`、不先捕获变量再重放）与硬参数（`--redact --no-banner --log-level warn --validate=false --analyze=false`）、禁止扫描 `.`/`-v`/`-a`；`lychee` 保留排除 `.memory/archive` 规则。
+- **证据与确认**：区分仓库证据（CI/Dockerfile/Makefile/脚本/文档等）与本机观察 `[observed]`；本机 OS/已装工具不得单独作为删平台章节、设工具必需或去 `-Optional` 的依据，须仓库证据 + 用户确认；单平台/多平台、工具必需性须用户决定。方案展示关键段落旧→新原文、证据、保留/具体化/逐项确认折叠移除清单与拟改/删除文件（含所有 `.memory/` 文件及指纹）；输出后结束本轮等待明确确认，`--force`/「直接执行」不生效；已本地化且无漂移直接只读报告，不重写；未完成初始适配的空白骨架先建议完成适配。
+- **基线与执行**：本地化基线保存在目标层级 `.memory/state/verify.md` 可选 `## 模板本地化基线（可选）` 小节（标题 + 11 个单行键，总 ≤12 非空行；`base_template_release`、`localized_scope`、`os_shell`、`doc_dir`、`session_script`、`required_tools`、`optional_tools`、`agents_mode`、`excluded_items`、`last_localized`、`devlog`；首次局部写 `base_template_release: none`，局部运行不推进全量基线；写入前检查 `verify.md` 80 行软预算）；原因写单主题 `devlog/`（按权限等级；即使 L3 本命令也仅写 `pending.md` 候选，不自动新建/提升正式 `decisions/`/`rules.md`）。确认后写入前做 TOCTOU 指纹/新建路径不存在/真实路径校验，全量快照拟修改+拟删除文件到目标外/仓库外唯一临时目录（manifest 记录原路径/标记/指纹/新建清单）；失败按快照全量恢复（含已删文件与本次新建空目录），回滚自身失败保留快照路径并停止报告。
+- **写入权限与验证**：任何等级（含 L2）下修改 `.memory/README.md`/`state/verify.md` 等非自动白名单 `.memory/` 文件须方案逐项列明并获用户确认；L0/L1 下所有 `.memory/` 文件逐项确认（L0 默认仅建议）。验证含安全锚点回归（权限等级/硬边界/不变量/门禁/Betterleaks 参数/lychee 归档排除/历史零改动）、引用/计数一致、路径存在性、脚本实跑；优先本地化 `scripts/session-check.*`，缺失按 `betterleaks fs`（硬参数、退出码 0/1/2、禁打印内容）→ `markdownlint-cli2` → `lychee --offline --no-progress`（含目标 `AGENTS.md`、切片、活动文档/记忆）→ 占位检查（显式实际路径、排除归档与脚本正则行、退出码 1/0/2）→ `git diff --check`（不在 git 则 `SKIP`）；区分既有 `FAIL`（不误回滚/不越界修复/保留快照汇报）与本次新引入 `FAIL`/安全锚点回归失败（中止回滚）；启发式残留关键词仅 `INFO` 线索。若 `AGENTS.md` 已按需拆分，按根索引切片编辑并同步目标存根逐字摘录与索引链接，不反向合并；`/memory-audit` 可比较 `base_template_release` 与 `.memory/VERSION` 输出确定性 `INFO` 漂移提示。
 
 ### 事故记录（incidents/）的边界
 
@@ -191,7 +217,7 @@ ENVIRONMENT_CHECKLIST.md           环境只读检查清单
 
 ## 4. 命令参考
 
-命令定义在 `.opencode/commands/*.md`，项目级自动生效。每条命令都是一段提交给当前会话 agent 的提示模板：跨命令的提交/记忆约定固定在 `AGENTS.md`，高频命令（`/commit`、`/remember`、`/checkpoint`）只保留触发句与特定步骤，避免多次调用重复长提示词；低频且流程特有的 `/recap`、`/resume`、`/memory-audit` 保留命令内步骤。用户显式触发始终有效；在 L2/L3 下，agent 也可按 `AGENTS.md`「记忆写入权限」在触发点主动执行对应写入流程（无需用户输入 slash 命令），`/resume` 始终只读汇报。
+命令定义在 `.opencode/commands/*.md`，项目级自动生效。每条命令都是一段提交给当前会话 agent 的提示模板：跨命令的提交/记忆约定固定在 `AGENTS.md`，高频命令（`/commit`、`/remember`、`/checkpoint`）只保留触发句与特定步骤，避免多次调用重复长提示词；低频且流程特有的 `/recap`、`/resume`、`/memory-audit`、`/agents-md-slice`、`/template-localization` 保留命令内步骤。用户显式触发始终有效；在 L2/L3 下，agent 也可按 `AGENTS.md`「记忆写入权限」在触发点主动执行对应写入流程（无需用户输入 slash 命令），`/resume` 始终只读汇报。
 
 | 命令 | 作用 | 典型时机 |
 |---|---|---|
@@ -199,8 +225,10 @@ ENVIRONMENT_CHECKLIST.md           环境只读检查清单
 | `/resume [路径、task 或主题]` | 按冷启动顺序读取交接文档与状态、核对仓库后**只汇报**；用户确认后再继续 | 新会话第一件事 |
 | `/remember [内容]` | 快速固化一条结论到合适的记忆文件（含规则/事故/pending 草稿/任务收尾） | 做出决策、踩坑、发现未决问题/事故或确认待确认草稿时 |
 | `/checkpoint [备注]` | 轻量进度快照（只覆写 `state/current.md`「当前焦点」） | 长任务中途、大改或高风险操作前 |
-| `/memory-audit [succession]` | 审计记忆库的结构、一致性、过期、重复、任务/pending/归档/预算与泄密；可选继任演练（Project Succession Drill） | 每隔一段时间、记忆混乱或需要验收记忆可继承性时 |
+| `/memory-audit [succession]` | 审计记忆库的结构、一致性、过期、重复、任务/pending/归档/预算与泄密，按需切片索引/本地化基线只读检查；可选继任演练（Project Succession Drill） | 每隔一段时间、记忆混乱或需要验收记忆可继承性时 |
 | `/commit [范围或备注]` | 按 `AGENTS.md` 提交规范将当前相关改动拆分为原子提交（不 push） | 一次工作完成、准备提交时 |
+| `/agents-md-slice [<AGENTS.md 绝对路径>] [补充说明]` | 将大型 `AGENTS.md` 低频详情无损迁移到目标目录的按需切片（默认 `doc/agents/`，根自举 `docs/agents/`），保留常驻核心/存根与索引；方案确认后执行、重跑默认 no-op | `AGENTS.md` 接近/超过预算或按需详情增多时（可选，需用户确认） |
+| `/template-localization [<目标层级根目录绝对路径>] [范围或补充说明]` | 模板安装/升级对齐后按项目实际事实具体化路径/命令/工具与本地化基线（`state/verify.md` 可选小节），默认只具体化、删除/折叠逐项确认 | 适配完成或升级合并后、工具链/目录/平台事实变化时（可选） |
 
 ### `/recap [主题或 task]`
 
@@ -277,6 +305,26 @@ ENVIRONMENT_CHECKLIST.md           环境只读检查清单
 - 不做：不 `git push`（项目 `opencode.json` 的 `permissions` 已拒绝），不 `--amend`，不 `reset`/`restore`/`checkout`/`rebase`，不使用 `--no-verify` 绕过 hooks；不伪造作者/水印。
 - 结束后报告每个提交的短 hash、主题与未提交剩余改动。
 
+### `/agents-md-slice [<AGENTS.md 绝对路径>] [补充说明]`
+
+```text
+/agents-md-slice
+/agents-md-slice D:\repo\packages\api\AGENTS.md 只迁移仓库地图
+```
+
+- 做什么：检测目标 `AGENTS.md`（默认仓库根；指定绝对路径时只处理该单目标层级）的规模与章节构成，输出保留/迁出方案（目标路径、证据、逐字摘录原文与来源行号、拟改/删除文件、SHA-256 指纹、预算/取舍）并结束本轮等待确认；确认后按行区间机械无损拆分到目标目录相邻 `doc/agents/`（根自举 `docs/agents/`），保留根常驻核心（`记忆写入权限`、`不可破坏的不变量` 整节原文，默认常驻 `文档导航与权威顺序`，同名存根逐字摘录与索引），同步活动引用、预算例外与（按权限确认的）`devlog/` 基线；验证安全锚点/双向多重集+封闭归因/锚点结构/链接/占位/session-check，不自动 commit/push。
+- 运行时：方案输出后结束本轮不调用写工具；拒绝零改动；确认后写入前做 TOCTOU 指纹/新建路径/真实路径校验并全量快照拟修改+拟删除文件；失败按快照全量恢复（既有 `FAIL` 不误回滚）；增量仅允许已确认末尾追加，不覆盖/重排已有切片。已拆分目标重跑默认只读检查/零改动；只在根重新 ≥150 非空行且新增 ≥20 行可迁出内容（或 >200 无 INFO）时建议增量；不提供反向合并。不修改业务代码/配置，不改历史记忆/归档；验证失败/回滚规则按命令模板执行。详见 `.opencode/commands/agents-md-slice.md` 与上面「AGENTS.md 按需无损拆分」。
+
+### `/template-localization [<目标层级根目录绝对路径>] [范围或补充说明]`
+
+```text
+/template-localization
+/template-localization D:\repo\packages\api 只本地化会话检查脚本
+```
+
+- 做什么：模板安装/升级对齐后按目标层级实际事实（区分仓库证据 vs 本机观察）识别通用/防御性措辞与分支，输出「红线保留 / 默认具体化（关键段落旧→新原文）/ 逐项确认折叠移除」方案（含全部拟创建/修改/删除文件、`.memory/` 权限确认、基线计划、SHA-256 指纹）并结束本轮等待确认；确认后按方案本地化，维护目标层级 `.memory/state/verify.md` 可选「模板本地化基线（可选）」小节（`base_template_release`/`localized_scope` 等 ≤12 非空行；首次局部 `none`，局部不推进全量基线；即使 L3 也仅写 `pending.md` 候选不自动提升决策），验证安全锚点回归/引用计数/脚本实跑/卫生检查，失败按快照回滚；不自动 commit/push。
+- 边界：目标层级绝对路径只处理该层级，不递归父/子/兄弟层级；未指定为目标项目顶层；拒绝指向模板源 `template/` 分发骨架；默认只具体化，删除/折叠整章/文件/可选命令须逐项确认；`ENVIRONMENT_CHECKLIST.md` 不适用 OS 章节优先折叠标注；`.memory/README.md`/工作流文档默认只最小路径/命令表同步；红线只读（`opencode.json(c)`/`.opencode/opencode.json(c)`、`.betterleaksignore`、`.memory/VERSION`、历史记忆、lint 配置默认只读等）与安全门禁不可弱化；`/agents-md-slice` 已拆分时按索引切片编辑并同步目标存根逐字摘录，不反向合并；已本地化无漂移直接只读报告；空白骨架先完成初始适配。详见 `.opencode/commands/template-localization.md` 与上面「模板本地化」。
+
 ## 5. 推荐的会话工作流
 
 ### 5.1 一个主题一个会话
@@ -342,6 +390,8 @@ agent 只读汇报状态 → 核对 git/事故 → 用户确认后执行下一�
 - 新会话开始 → `/resume <交接路径或 task>`（或 `@` 交接文档）
 - 一次工作完成准备提交 → `/commit`（按 `AGENTS.md` 已声明规范，按主题拆分为原子提交，不 push）
 - 几周后记忆变乱/怀疑过期/合并分支后 → `/memory-audit`
+- `AGENTS.md` 接近/超过预算或低频详情过多 → 提议 `/agents-md-slice [<AGENTS.md 绝对路径>]`（无损拆分，需用户确认；重跑默认 no-op；已拆分用增量阈值）
+- 模板安装完成或升级对齐后需要收窄通用防御措辞/分支、登记本地化基线 → `/template-localization [<目标层级根目录绝对路径>]`（默认只具体化，删除/折叠逐项确认）
 - 会话开始/收尾、切换任务或提交前默认 → 运行项目本地化会话脚本（如 `scripts/session-check.ps1`，见 5.4 节；局部快速迭代可按需跑必要子集，最终收尾仍统一核对）
 
 ### 5.4 高频启动/收尾脚本（项目适配建议）
@@ -410,15 +460,15 @@ agent 只读汇报状态 → 核对 git/事故 → 用户确认后执行下一�
 agent 在修改代码前应按项目约定的权威顺序确认事实。通用建议顺序（**项目适配时请在 `AGENTS.md`「文档导航与权威顺序」中补全本项目的具体文档**）：
 
 1. 项目权威规格、接口文档或 schema：结构、行为规则、安全与兼容性边界
-2. `AGENTS.md`：操作约束、硬性边界、项目地图、唯一维护的项目不变量清单
+2. `AGENTS.md`：操作约束、硬性边界、项目地图、唯一维护的项目不变量清单；若已按需拆分，根 `AGENTS.md` 的按需加载索引指向的切片与根同权威（命中条件时须读取切片，不得仅凭摘要推断）
 3. `.memory/state/verify.md`：检查提示与链接（不重复维护不变量全文）
 4. 设计依据与历史背景文档
 
 优先级分两类：
 
 - **行为事实**（代码实际怎么工作、接口/格式规则）：以现行代码、测试与项目权威规格为准；历史设计文档冲突时以当前规格和代码/测试为准；`.memory/` 是开发过程记忆，不能覆盖项目规格。
-- **操作约束**（agent 能/不能做什么）：以 `AGENTS.md` 与项目明确约定为准；`.memory/state/verify.md` 只是速查与检查命令，冲突时以 `AGENTS.md` 与权威文档/测试为准。
-- **记忆信任层级**：按 `.memory/README.md`「信任层级」处理——`AGENTS.md` 人工确认的不变量为操作权威；`decisions/`、`rules.md` 在 scope/evidence 仍匹配时范围内可信；`devlog/`、`incidents/` 是证据记录；`state/current.md`、`handoffs/`、`open-issues.md` 是低信任工作快照（用 git/代码/测试核对）；`index.md` 仅导航。记忆冲突不按新旧决定，先比较范围/证据/例外，未验证矛盾报告并询问。
+- **操作约束**（agent 能/不能做什么）：以 `AGENTS.md`（及按需索引指向的切片/同名存根）与项目明确约定为准；`.memory/state/verify.md` 只是速查与检查命令，冲突时以 `AGENTS.md` 与权威文档/测试为准。
+- **记忆信任层级**：按 `.memory/README.md`「信任层级」处理——`AGENTS.md` 人工确认的不变量为操作权威（索引指向的切片同权威、按需加载）；`decisions/`、`rules.md` 在 scope/evidence 仍匹配时范围内可信；`devlog/`、`incidents/` 是证据记录；`state/current.md`、`handoffs/`、`open-issues.md` 是低信任工作快照（用 git/代码/测试核对）；`index.md` 仅导航。记忆冲突不按新旧决定，先比较范围/证据/例外，未验证矛盾报告并询问。
 
 ## 8. 人类开发者的配合与审查要点
 
@@ -449,6 +499,8 @@ AI 负责执行与整理，人类负责目标、取舍、验收、**选择记忆
 - **`/resume` 找不到或不确定交接文档**：确认路径相对于仓库根，或直接给 `task` slug；无参数时仅在能明确判定唯一最新 `status: active` 交接时使用，否则它会列出候选询问你；`README.md`/`TEMPLATE.md` 与 `status: superseded` 会被忽略。
 - **交接文档过期**：`/resume` 会核对 git 现状并指出差异（区分后续正常提交与真实分叉/未提交改动）；HEAD 或依赖变化时把旧验证标「需复验」。若下一步已变化，先由用户触发更新记忆再继续。
 - **记忆库变乱/重复/链接失效**：运行 `/memory-audit`；也可用 `markdownlint-cli2`、`lychee` 做本地检查（见第 10 节）；涉及删除或归档由人确认。
+- **`AGENTS.md` 过长/按需拆分**：运行 `/agents-md-slice [<AGENTS.md 绝对路径>]`（先方案确认，默认无损拆分到目标相邻 `doc/agents/`；重跑默认 no-op，不自动覆盖/合并切片；详见前面「AGENTS.md 按需无损拆分」）。`/memory-audit` 只对预算/索引/断链给出提示，不自动改 `AGENTS.md` 或切片。
+- **模板安装/升级后通用防御措辞过多**：运行 `/template-localization [<目标层级根目录绝对路径>]`（默认只具体化、删除/折叠逐项确认；维护 `.memory/state/verify.md` 可选本地化基线；红线与安全门禁不可动；详见前面「模板本地化」）。`/memory-audit` 只对比基线给出 `INFO` 漂移提示。
 - **想调整工作流**：直接编辑 `.opencode/commands/*.md`（Markdown body 即提示模板，支持 `$ARGUMENTS`）与 `.memory/README.md`；OpenCode 自动热加载，无需重启。修改命令模板或记忆约定后同步更新本文与 `.memory/index.md`。
 - **项目有两个 OpenCode 配置**：`.opencode/opencode.json(c)` 优先级高于根目录 `opencode.json(c)`；如果自己的 `compaction.auto`/`permissions` 没生效，检查是否存在更高优先级的配置文件。
 - **写入权限等级如何调整**：直接编辑 `AGENTS.md`「记忆写入权限」的当前等级（`L0`–`L3`，默认 `L2`），并确认与 `.memory/README.md`「写入权限等级」定义一致；建议由用户亲自修改，不要默认提高 AI 主动权。
@@ -467,7 +519,7 @@ AI 负责执行与整理，人类负责目标、取舍、验收、**选择记忆
 ### 10.1 仓库内必须携带的配置
 
 - `opencode.json`（或 `opencode.jsonc` / `.opencode/opencode.json(c)`）：项目级 OpenCode 配置，设置 `compaction.auto = false`（禁用自动压缩）与 `permissions` 拒绝 `git push *`；`.opencode/` 下配置优先级更高。
-- `.opencode/commands/*.md`：5 个手动记忆命令 + `/commit` 提交命令，项目级自动发现、热加载。
+- `.opencode/commands/*.md`：核心 6 个命令（5 个手动记忆命令 + `/commit`）加可选 `/agents-md-slice`、`/template-localization`（新模板默认含 8 个模板命令；老项目/裁剪项目可保留核心 6 个并将可选命令视为可选）；项目级自动发现、热加载。
 - `.memory/`：记忆全部内容（必须随代码提交，不能 `.gitignore`），含 `VERSION`（`memory_schema`/`template_release`）、`rules.md`、`state/pending.md`、`decisions/TEMPLATE.md`、`devlog/TEMPLATE.md`、`handoffs/{README,TEMPLATE}.md`、`incidents/{README,TEMPLATE}.md`、`archive/{README,INDEX}.md`。
 - `AGENTS.md`：agent 约定、记忆写入权限等级（默认 L2）、隐藏目录提醒与项目不变量（唯一维护点）。
 - `docs/ai-development-workflow.md`：本指南。
@@ -583,7 +635,7 @@ Get-Content -Raw -Encoding UTF8 .memory\index.md
    betterleaks -V             （若已安装；输出裸 SemVer 如 2.0.3，主版本 ≥ 2）
    ```
 
-5. 打开 OpenCode，检查项目配置已加载（自动 compaction 关闭、项目 permissions 拒绝 `git push`），`/` 列表包含 `recap`、`resume`、`remember`、`checkpoint`、`memory-audit`、`commit`；必要时在 TUI 执行 `/reload`。
+5. 打开 OpenCode，检查项目配置已加载（自动 compaction 关闭、项目 permissions 拒绝 `git push`），`/` 列表包含核心 `recap`、`resume`、`remember`、`checkpoint`、`memory-audit`、`commit`（新模板另含可选 `agents-md-slice`、`template-localization`）；必要时在 TUI 执行 `/reload`。
 6. 把根目录 [`ENVIRONMENT_CHECKLIST.md`](../ENVIRONMENT_CHECKLIST.md) 交给 agent 做只读验收；全部核心必需项 `PASS` 后再试运行 `/memory-audit` 或 `/checkpoint 环境恢复验证`，确认能够读写 `.memory/` 且未把秘密写入仓库（若已安装 `betterleaks`，可按第 10.4 节先扫描 `.memory .opencode/commands`；项目已本地化脚本时默认运行 `pwsh -NoProfile -File scripts/session-check.ps1` 汇总检查，见 5.4 节）；可选运行 `/memory-audit succession` 做一次继任演练检查可继承性。
 
 ## 11. 相关文件

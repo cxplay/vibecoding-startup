@@ -1,8 +1,8 @@
 # 不变量与验证清单（修改前必读）
 
-> 本文件是阅读提示与检查命令，不是权威来源：**行为事实以现行仓库文件、验证命令输出与权威文档为准；操作约束以 `AGENTS.md` 为准**。若与本文件冲突，以 `AGENTS.md` 与项目权威文档/测试为准。
+> 本文件是阅读提示与检查命令，不是权威来源：**行为事实以现行仓库文件、验证命令输出与权威文档为准；操作约束以 `AGENTS.md`（已按需拆分时含其索引指向的切片/同名存根）为准**。若与本文件冲突，以 `AGENTS.md` 与项目权威文档/测试为准。
 >
-> 项目不变量只在 `AGENTS.md`「不可破坏的不变量」维护一份；这里只放链接与检查命令，避免双写漂移。
+> 项目不变量只在 `AGENTS.md`「不可破坏的不变量」维护一份（按需拆分时不变量始终保留根文件）；这里只放链接与检查命令，避免双写漂移。
 
 ## 项目不变量速查
 
@@ -14,6 +14,7 @@
 betterleaks fs .memory .opencode/commands --redact --no-banner --log-level warn --validate=false --analyze=false --ignore-file .betterleaksignore
 markdownlint-cli2
 lychee --offline --no-progress README.md AGENTS.md ENVIRONMENT_CHECKLIST.md docs/ai-development-workflow.md docs/adapt-to-project.md docs/memory-system-design-philosophy.md .memory/README.md .memory/index.md .memory/rules.md
+# 若存在按需切片目录 docs/agents/（模板目标项目为 doc/agents/），将其 *.md 加入 lychee/占位检查/扫描路径
 rg --hidden --no-ignore -n --glob '!.memory/archive/**' '<!-- TODO\(project\):' AGENTS.md .memory docs/ai-development-workflow.md ENVIRONMENT_CHECKLIST.md
 rg --hidden --no-ignore -n "memory-system-philosophy|memory-system-design-philosophy|哲学依据" template
 ```
@@ -37,8 +38,24 @@ rg --hidden --no-ignore -n "memory-system-philosophy|memory-system-design-philos
 
 ## 已知预算例外（INFO）
 
-<!-- 可选：已确认接受的软预算例外在此登记（注释外列表项才有效），供 /memory-audit 识别；未登记的超限将提示 WARN。格式示例：
+<!-- 可选：已确认接受的软预算例外在此登记（注释外列表项才有效），供 /memory-audit 识别；未登记的超限将提示 WARN。格式示例（`AGENTS.md` 超阈值可优先用 /agents-md-slice 无损拆分或登记 INFO 例外）：
 - `<相对路径>`：<当前非空行>/<上限> 非空行；原因：<原因>；复核条件：<如 模板规则变化或该文件结构变化时复核>；记录人/日期：<user> / YYYY-MM-DD
+-->
+
+## 模板本地化基线（可选）
+
+<!-- 可选：由 /template-localization 维护（标题 + 11 个单行键，总 ≤12 非空行；未全量先局部时 base_template_release 写 none，局部运行不推进全量基线；写入前确认 verify.md 不超 80 非空行预算）。格式示例：
+- base_template_release: 1.6.0
+- localized_scope: full
+- os_shell:
+- doc_dir: docs
+- session_script: scripts/session-check.ps1
+- required_tools:
+- optional_tools:
+- agents_mode: full
+- excluded_items:
+- last_localized: YYYY-MM-DD
+- devlog: .memory/devlog/YYYY/MM/YYYYMMDD-<slug>.md
 -->
 
 ## 备注

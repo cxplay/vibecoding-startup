@@ -78,7 +78,7 @@ git check-ignore -v .memory
 if ($LASTEXITCODE -eq 1) { 'OK: .memory not ignored' }
 ```
 
-`AGENTS.md` 超过 200 非空行是软预警：优先精简/摘要化/拆分/归档，不删除项目不变量与仓库地图；确有必要的例外请登记到 `.memory/state/verify.md`「已知预算例外（INFO）」（文件/当前非空行/上限/原因/复核条件），已登记为 `INFO`，未登记提示 `WARN`。**HTML 注释里的格式示例不会被识别为真实例外**；例外列表采用精确文件名匹配，避免原因文本中提及的其它文件名误判。
+`AGENTS.md` 超过 200 非空行是软预警：优先 `/agents-md-slice` 无损按需拆分、精简/摘要化/归档，不删除项目不变量与仓库地图；确有必要的例外请登记到 `.memory/state/verify.md`「已知预算例外（INFO）」（文件/当前非空行/上限/原因/复核条件），已登记为 `INFO`，未登记提示 `WARN`。**HTML 注释里的格式示例不会被识别为真实例外**；例外列表采用精确文件名匹配，避免原因文本中提及的其它文件名误判。按需切片不设强制预算；存在切片目录时另见第 6 节只读检查并报告根+切片总指标（单切片 >200/总量增长仅输出 `INFO` 提示，不作为 `ERROR`）；`/template-localization` 可选基线小节为 `state/verify.md`「模板本地化基线（可选）」（≤12 非空行），基线与 `.memory/VERSION` 不一致仅输出 `INFO`。
 
 ## 3. 结构 / frontmatter / 索引覆盖只读脚本（可选 Python 3 标准库）
 
@@ -274,6 +274,7 @@ sys.exit(1 if errors else 0)
 
 ```powershell
 # 若已安装 betterleaks v2+（可选；0 通过，1 疑似泄漏，2 工具/扫描错误；若 .betterleaksignore 不存在则省略该参数）
+# 若存在按需切片目录 doc/agents/（根自举 docs/agents/），可将其加入下方扫描的路径列表（勿扫描 .）
 betterleaks fs .memory .opencode/commands --redact --no-banner --log-level warn --validate=false --analyze=false --ignore-file .betterleaksignore
 git check-ignore -v .memory
 rg --hidden --no-ignore -n -i "(api[_-]?key|token|secret|password|authorization|bearer|private[ _-]?key)" .memory .opencode/commands
@@ -287,3 +288,52 @@ rg --hidden --no-ignore -n -i "(api[_-]?key|token|secret|password|authorization|
 - 若脚本误报（例如历史归档、模板文件、项目合理例外），在 `/memory-audit` 输出中说明证据，不要盲目删除内容。
 - **维护者自检**：把模板原始 `.memory` 复制到临时目录、放入一个超过 200 非空行的 `AGENTS.md` 后运行脚本，应输出针对 `AGENTS.md` 的 `WARN`（而不是 `INFO`）；只有把例外列表项写在 `state/verify.md`「已知预算例外（INFO）」**HTML 注释之外**时，才应输出 `INFO`。这能防止模板注释示例被误判为真实例外。
 - 需要固定使用脚本时，可按项目选择将其复制到受控工具目录并纳入项目约定；模板不强制绑定任何语言或运行时。
+
+## 6. 可选：`AGENTS.md` 按需切片 / 模板本地化基线只读检查（PowerShell）
+
+本片段只读，不修改文件；输出 `INFO`/`WARN` 提示，不替代 `/memory-audit` 语义审查，也不自动修复 `AGENTS.md`、存根或切片。
+
+```powershell
+# 预算与按需切片只读检查（不修改文件；切片不设强制预算，仅报告总量/复核提示）
+$agents = 'AGENTS.md'
+if (Test-Path $agents) {
+  $rootNonEmpty = (Get-Content $agents | Where-Object { $_ -match '\S' }).Count
+  $marker = Select-String -Path $agents -Pattern '<!-- agents-md-slice:index -->' -Quiet
+  $hasIndex = $marker -or (Select-String -Path $agents -Pattern '^## 按需加载索引' -Quiet)
+  "INFO: AGENTS.md 非空行=$rootNonEmpty；按需索引=$hasIndex"
+  if ($rootNonEmpty -gt 200 -and -not $hasIndex) { "WARN: AGENTS.md 超 200 非空行且无按需索引（可运行 /agents-md-slice 或登记 INFO 例外）" }
+  if ($hasIndex) {
+    # 解析索引表中文档列的真实 Markdown 链接目标（排除可选 README），检查目标存在与切片覆盖；如有替代目录按索引路径解析
+    $indexLinks = @(Select-String -Path $agents -Pattern '\]\(([^)]+\.md)\)' -AllMatches |
+      ForEach-Object { $_.Matches } | ForEach-Object { $_.Groups[1].Value } |
+      Where-Object { $_ -notmatch 'README\.md$' } | Sort-Object -Unique)
+    $missing = @($indexLinks | Where-Object { -not (Test-Path $_) })
+    if ($missing.Count -gt 0) { "WARN: 索引链接缺失: $($missing -join ', ')" }
+    $sliceDirs = @($indexLinks | ForEach-Object { Split-Path $_ -Parent } | Sort-Object -Unique)
+    $slices = @()
+    foreach ($d in $sliceDirs) { if (Test-Path $d) { $slices += @(Get-ChildItem -Path $d -Filter '*.md' -File | Where-Object { $_.Name -ne 'README.md' }) } }
+    $unindexed = @($slices | Where-Object { $_.FullName.Substring((Get-Location).Path.Length + 1).Replace('\','/') -notin $indexLinks })
+    if ($unindexed.Count -gt 0) { "INFO: 未被根索引覆盖的切片: $(($unindexed | ForEach-Object Name) -join ', ')" }
+    $sliceNonEmpty = ($slices | ForEach-Object { (Get-Content $_.FullName | Where-Object { $_ -match '\S' }).Count } | Measure-Object -Sum).Sum
+    "INFO: 切片总数=$($slices.Count)；切片总非空行=$sliceNonEmpty；根+切片总非空行=$($rootNonEmpty + $sliceNonEmpty)"
+    foreach ($s in $slices) {
+      $n = (Get-Content $s.FullName | Where-Object { $_ -match '\S' }).Count
+      if ($n -gt 200) { "INFO: 单切片超过 200 非空行（提示复核，不自动再拆）: $($s.FullName.Substring((Get-Location).Path.Length + 1).Replace('\','/'))=$n" }
+    }
+  }
+}
+# 模板本地化基线漂移（只读 INFO；base_template_release: none/partial 属局部基线）
+$verify = '.memory/state/verify.md'
+if ((Test-Path $verify) -and (Test-Path '.memory/VERSION')) {
+  $verifyText = Get-Content -Raw -Encoding UTF8 $verify
+  $m = [regex]::Match($verifyText, '(?ms)^## 模板本地化基线[^\n]*\n(.*?)(?=^## |\z)')
+  if ($m.Success) {
+    $section = [regex]::Replace($m.Groups[1].Value, '(?s)<!--.*?-->', '')
+    $base = [regex]::Match($section, '(?m)^\s*-?\s*`?base_template_release`?\s*[:：]\s*`?([^`\s]+)').Groups[1].Value
+    $scope = [regex]::Match($section, '(?m)^\s*-?\s*`?localized_scope`?\s*[:：]\s*`?([^`\n]+)').Groups[1].Value.Trim()
+    $ver = (Select-String -Path '.memory/VERSION' -Pattern '^\s*template_release\s*:\s*(.+)$').Matches.Groups[1].Value.Trim()
+    "INFO: 本地化基线 base_template_release=$base；localized_scope=$scope；VERSION template_release=$ver"
+    if ($base -ne 'none' -and $scope -notmatch '^partial' -and $base -and $ver -and $base -ne $ver) { "INFO: 本地化基线可能落后于 .memory/VERSION（可运行 /template-localization 做增量本地化）" }
+  }
+}
+```

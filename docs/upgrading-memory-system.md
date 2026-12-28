@@ -24,7 +24,7 @@
 
 ```text
 memory_schema: 1.0.0
-template_release: 1.5.1
+template_release: 1.6.0
 ```
 
 - 它是元数据，不属于冷启动必读记忆；`/memory-audit` 与升级流程会读取它。
@@ -47,7 +47,7 @@ template_release: 1.5.1
 3. **按主要版本处理**：
    - 同一 major：按 changelog 合并模板文档/命令/配置/规则；保留目标项目自定义内容；不要覆盖已有历史记忆。
    - major 变化：按对应迁移指南逐项处理结构/字段/命名迁移，确认无误后再更新 `memory_schema`。
-   - 当前 `/memory-audit` 支持的 `memory_schema` 为 `1.x`（当前模板发布 1.5.1，`memory_schema` 1.0.0）；遇到更高 major 或无法识别的格式应停止升级并询问维护者，不猜测迁移。
+   - 当前 `/memory-audit` 支持的 `memory_schema` 为 `1.x`（当前模板发布 1.6.0，`memory_schema` 1.0.0）；遇到更高 major 或无法识别的格式应停止升级并询问维护者，不猜测迁移。
 4. **手动合并**：`AGENTS.md`、`.memory/README.md`、`opencode.json`、命令与检查清单可能与目标项目已有定制冲突，需人工合并；不得盲目覆盖。升级过程中的编辑/验证由执行者完成；**默认不自动 `git commit`/`git push`**：由用户审阅改动后，按项目提交规范在升级分支显式暂存并提交（若用户明确要求执行者提交，也只在升级分支按项目规范提交，不 push）。
 5. **更新版本标记**：完成结构迁移并通过验证后，再创建/更新 `.memory/VERSION`（`memory_schema` 与 `template_release` 同步为目标版本；迁移前不要提前写入 1.0 的 `VERSION`）。`template_release` 只记录最近一次升级所依据的模板版本。
 6. **验证与记录**：运行 `/memory-audit`、`markdownlint-cli2`、`lychee --offline` 与占位检索（如有）；如已安装 `betterleaks`，按工作流第 10.4 节先运行泄露扫描（可接受字串由用户确认后最小范围处理，缺失可跳过）；若目标项目已有本地化 `scripts/session-check.ps1`，在 `git add` 暂存后运行并确认暂存区 Betterleaks 为 `PASS`（`SKIP` 说明原因，门禁 `FAIL` 停止；无脚本时用 `state/verify.md` 最小命令兜底；分批原子提交可用 `-StagedOnly` 仅补跑暂存区门禁）；按目标项目记忆写入权限等级记录升级结论（L0 仅提醒；L1 确认后写；L2 下 `decisions/` 正式条目需用户确认、未确认候选写入 `state/pending.md`；L3 按路由自动写入并汇报；`devlog/`/`handoff/` 按等级记录）；旧历史/归档保持可追溯；结束汇报当前未提交改动覆盖的 `template_release` 范围与已提交/未提交边界（多补丁合并在一个提交时在提交正文注明覆盖范围）。
@@ -57,7 +57,9 @@ template_release: 1.5.1
 
 模板文字是默认参考，**项目自身的 `AGENTS.md` 与明确约定优先**；合并模板章节后请按项目语言/约定本地化，删除与项目已有约定重复或冲突的模板措辞。**完整模板章节主要面向新项目；已有项目默认按本节压缩为摘要 + 链接，不要求逐字同步模板长段落**（补丁合并矩阵列出各文件常见已本地化形态，供快速跳过或按语义合并）：
 
-- **AGENTS.md 规模**：已有 `AGENTS.md` 非空行接近或超过 150 时，可**按项目上下文选择**：使用 `doc/ai-development-workflow.md`「大型项目精简版 AGENTS 记忆章节（可选）」片段（常驻约束 + 链接 `.memory/README.md`），或在软预警例外下恢复/保留完整模板章节（对需要完整规则常驻的 agent 同样合理）。不要把所有项目都强制压缩；所选方式与原因记录到升级 decision/devlog，超出软预算时按「已知预算例外（INFO）」登记到 `state/verify.md`。
+- **AGENTS.md 规模**：已有 `AGENTS.md` 非空行接近或超过 150 时，可**按项目上下文选择**：无损按需拆分（`/agents-md-slice` 到 `doc/agents/`，根保留常驻核心与按需索引/同名存根，详见 `doc/ai-development-workflow.md`「AGENTS.md 按需无损拆分」；默认先评估此方案并需用户确认），或使用 `doc/ai-development-workflow.md`「大型项目精简版 AGENTS 记忆章节（可选）」有损片段（仅用户明确接受摘要压缩时），或在软预警例外下恢复/保留完整模板章节（对需要完整规则常驻的 agent 同样合理）。不要把所有项目都强制压缩；所选方式与原因记录到升级 decision/devlog，超出软预算时按「已知预算例外（INFO）」登记到 `state/verify.md`。
+- **已拆分 AGENTS 的项目**：以根 `AGENTS.md` 的 `<!-- agents-md-slice:index -->`/`## 按需加载索引` 识别拆分形态；模板通用章节的更新按索引合并到对应 `doc/agents/` 切片（不写回根），根只同步按需索引/同名存根逐字摘录与说明，不整文件覆盖切片；判断是否拆分/覆盖前先读取现有索引与基线。
+- **模板本地化**：已完成再本地化（`/template-localization` 基线写入 `state/verify.md`「模板本地化基线（可选）」）的项目，升级时保留该基线、本地化记录与既有拆分/精简形态；合并对齐后按需运行 `/template-localization [<目标层级根目录绝对路径>]` 做增量本地化并更新 `base_template_release`（局部运行不推进全量基线；不自动链式执行）。
 - **提交规范**：项目已有固定约定时，在 `AGENTS.md` 中只保留项目规范并删除「探测历史」/默认格式冗余；运行期直接执行，不再探测历史提交风格（仅适配阶段一次性确认并写入）。
 - **工具与命令名**：保留项目实际命令名/工具链（`opencode` vs `opencode-cli`、fnm、PowerShell 版本、Go 版本等），不要用模板通用描述覆盖。若项目将 `markdownlint-cli2`/`lychee` 等质量工具设为必需（缺失 `FAIL`），需同步本地化 `AGENTS.md`/工作流 5.4 的 `SKIP` 示例与本地化脚本中对应的 `-Optional`；模板参考默认把这些工具视为可选。
 - **写入权限**：只保留用户选择的等级与必要摘要，完整 L0–L3/写入决策门/预算链接到 `.memory/README.md`。
@@ -74,7 +76,7 @@ template_release: 1.5.1
 2. **补齐 1.0.0 结构**（先不要写入 `VERSION`）：
    - 从新模板复制 `.memory/README.md`、`index.md`、`rules.md`、`decisions/TEMPLATE.md`、`devlog/TEMPLATE.md`、`handoffs/README.md`、`handoffs/TEMPLATE.md`、`incidents/README.md`、`incidents/TEMPLATE.md`、`archive/README.md`、`archive/INDEX.md`、`state/pending.md` 与 `state/current.md`/`verify.md`/`open-issues.md` 的空白结构；**不要直接覆盖目标项目已有 `state/current.md`/`verify.md`/`open-issues.md`**，需合并保留其项目内容。
    - 保留并合入目标项目已有 `state/verify.md` 的项目检查命令与任何自定义规则；旧 `state/open-issues.md` 的未解决项合并保留（已解决项按需标注并可归档），不得丢弃。
-   - 复制 1.0.0 的命令模板（`.opencode/commands/`）、`AGENTS.md` 通用章节、`opencode.json` 的 `compaction`/`permissions`、`ENVIRONMENT_CHECKLIST.md` 与 `.markdownlint-cli2.jsonc`，与目标项目已有内容手工合并。
+   - 复制 1.0.0 的命令模板（`.opencode/commands/`）、`AGENTS.md` 通用章节、`opencode.json` 的 `compaction`/`permissions`、`ENVIRONMENT_CHECKLIST.md` 与 `.markdownlint-cli2.jsonc`，与目标项目已有内容手工合并；新模板含可选 `/agents-md-slice`、`/template-localization` 命令，核心 6 个命令必保留、可选命令按项目需要取舍。
    - **复制保护**：先复制/合并活动文件，再放置归档副本；后续复制模板文件时不得覆盖 `.memory/archive/` 下已归档原文（如使用递归复制，先排除 `archive/`）。合并 `ENVIRONMENT_CHECKLIST.md` 时保留目标项目已有的系统检查编号（W/L/M 等），只重写/合并通用 C 系列检查；合并 `doc/ai-development-workflow.md` 时保留项目工具链/环境版本说明（Go/fnm/OS 等），不要把通用指南整文件覆盖项目定制。大型项目可将 `AGENTS.md` 记忆章节压缩为摘要+指向 `.memory/README.md`（精简版片段见模板工作流指南），避免既有的长 `AGENTS.md` 再膨胀。
 3. **迁移旧记忆文件**（建议逐个手工移动/重命名，旧内容进入新结构并更新索引，不要静默丢失；**`last_verified` 保留原记录日期或标 `needs_review`，禁止刷成迁移当天**）：
    - `decisions/NNNN-slug.md` → `decisions/YYYY/MM/YYYYMMDD-<slug>.md`；按新模板补必填 `id`（建议 `YYYYMMDD-<slug>`）、`date`、`title`、`status`（历史已接受用 `accepted`）、`scope`、`last_verified`（原日期或 `needs_review`）、`reopen_when`、`cues`、`refs` 等元数据；旧编号保留在正文/refs 中便于追溯。若原决策有多个日期（初版 + 补充），路径/frontmatter 的 `date` 取旧索引或最后更新日期，并在正文/refs 保留所有原始日期说明，不丢弃初版日期。
@@ -86,7 +88,7 @@ template_release: 1.5.1
    - `index.md`：按 1.0.0 重新整理为当前状态入口 + 决策表 + 活动 handoff 表（含 task/现场）；历史项可按归档规则处理并登记 `archive/INDEX.md`。
 4. **保留与去重**：旧 `state/verify.md` 只保留检查命令/链接；旧决策/日志/交接的重复历史可保留在归档或原路径并在 `index.md`/归档索引登记，不静默删除；事故/规则如需新增按 1.0.0 模板补记；重命名/移动后扫描 **`.memory/`、`AGENTS.md`、`README.md`、`doc/`** 中指向旧 `decisions/NNNN-*` / 旧扁平 devlog/handoff 的引用并更新（旧路径只允许保留在 `refs`、归档原文或迁移说明中，不作为活动链接；扫描时区分这些位置，避免误报）。
    - 归档旧原型原文后核对与升级前快照一致（如 `git diff`/哈希比对），防止后续模板复制误覆盖归档副本。
-5. **验证与写入版本**：运行 `/memory-audit` 检查结构、链接、索引、版本标记与跨文件引用；人工审查新旧记忆对照；将迁移记录写为一条决策或 devlog；确认通过后再创建 `.memory/VERSION`，写入 `memory_schema: 1.0.0` / `template_release: 1.5.1`（不在迁移前提前写入；如仅按当前参考版本填写，以上游 `template/.memory/VERSION` 为准，并核对与根 `.memory/VERSION` 一致）。
+5. **验证与写入版本**：运行 `/memory-audit` 检查结构、链接、索引、版本标记与跨文件引用；人工审查新旧记忆对照；将迁移记录写为一条决策或 devlog；确认通过后再创建 `.memory/VERSION`，写入 `memory_schema: 1.0.0` / `template_release: 1.6.0`（不在迁移前提前写入；如仅按当前参考版本填写，以上游 `template/.memory/VERSION` 为准，并核对与根 `.memory/VERSION` 一致）。
 
 ## 5. `/memory-audit` 版本检查
 
@@ -107,7 +109,7 @@ template_release: 1.5.1
 ```powershell
 # 主检查：显式包含活动文档与活动记忆（示例；按项目实际活动文件补充）
 lychee --offline --no-progress doc/ai-development-workflow.md .memory/README.md .memory/index.md AGENTS.md
-# 可再显式加入 .memory/state/*.md、.memory/rules.md 等
+# 可再显式加入 .memory/state/*.md、.memory/rules.md 等；已按需拆分时加入 doc/agents/*.md
 # 全仓库扫描作为补充：排除归档；确认当前 lychee 版本对隐藏目录的遍历行为
 lychee --offline --no-progress --exclude-path '.memory/archive' .
 ```
@@ -123,7 +125,7 @@ foreach ($f in $files) { if (Test-Path $f) { "{0}: {1} 非空行" -f $f, ((Get-C
 # 单份 handoff 与 rules.md 顶部索引（≤50 非空行）按需单独统计/人工核对
 ```
 
-注：`rules.md` 的预算只约束顶部索引表（≤50 非空行），详情按需读取；`AGENTS.md` 非空行接近上限时可选择精简摘要或（在软预警例外下）保留/恢复完整章节，后续模板变更优先只给 `AGENTS.md` 加短句/链接（不追加完整规则段落），**不删除项目不变量与仓库地图**。200 非空行是软预警而非硬失败：确有必要保留的关键内容导致略超时，请在 `state/verify.md`「已知预算例外（INFO）」小节登记（文件、当前非空行/上限、原因、复核条件），`/memory-audit` 对已登记例外输出 `INFO`、对未登记超限输出 `WARN`，不强删内容。
+注：`rules.md` 的预算只约束顶部索引表（≤50 非空行），详情按需读取；`AGENTS.md` 非空行接近上限时可选择 `/agents-md-slice` 无损按需拆分、精简摘要或（在软预警例外下）保留/恢复完整章节，后续模板变更优先只给 `AGENTS.md` 加短句/链接（不追加完整规则段落），**不删除项目不变量与仓库地图**。200 非空行是软预警而非硬失败：确有必要保留的关键内容导致略超时，请在 `state/verify.md`「已知预算例外（INFO）」小节登记（文件、当前非空行/上限、原因、复核条件），`/memory-audit` 对已登记例外输出 `INFO`、对未登记超限输出 `WARN`，不强删内容。`/agents-md-slice` 拆分后的切片不设强制预算，但报告根+切片总非空行/bytes（单切片 >200 提示复核）；`/template-localization` 本地化基线为 `state/verify.md` 可选小节（≤12 非空行），不改变 `memory_schema`。
 
 ### 5.3 可选只读机械审计片段
 
@@ -149,7 +151,10 @@ foreach ($f in $files) { if (Test-Path $f) { "{0}: {1} 非空行" -f $f, ((Get-C
 | `.memory/archive/README.md` | 追加规则 | 通常未定制：追加归档断链例外/复制保护/归档路径说明；已改写时按语义追加 |
 | `.opencode/commands/memory-audit.md` | 命令模板 | 未定制则同步命令段；有定制时按语义合并，保留项目增加的检查项 |
 | `.opencode/commands/commit.md` | 命令模板 | 若已按项目规范定制：仅确保触发句引用 `AGENTS.md`，不覆盖项目命令定制 |
-| `AGENTS.md` | 条件合并 | 项目可保留精简摘要，也可在软预警例外下恢复完整模板章节；按项目上下文选择并记录原因；保留项目不变量/仓库地图/固定提交规范，不覆盖本地化内容；只按需合并预算软预警/链接措辞 |
+| `AGENTS.md` | 条件合并 | 项目可保留按需拆分（根索引/同名存根 + `doc/agents/` 切片）、精简摘要或在软预警例外下保留完整章节；按项目上下文选择并记录原因；保留项目不变量/仓库地图/固定提交规范，不覆盖本地化内容；已拆分时通用章节更新按索引合并到切片而非写回根；只按需合并预算软预警/链接措辞 |
+| `doc/agents/**`（已按需拆分时） | 项目本地化产物（不覆盖） | 保留目录结构与根索引/存根逐字摘录同步；模板通用章节更新按语义合并到对应切片，不整文件覆盖、不把切片搬回根，不自动触发拆分/反向合并 |
+| `.opencode/commands/agents-md-slice.md`、`.opencode/commands/template-localization.md` | 新增可选命令 | 核心 6 个命令必保留；可选命令可按项目需要复制/保留或删除（删除须同步命令计数/引用）；命令计数从 6 更新为 8（或说明可选） |
+| `.memory/state/verify.md` 的「模板本地化基线（可选）」小节 | 项目本地化记录 | 由 `/template-localization` 维护；保留既有基线与 `excluded_items` 等记录，合并后按需运行 `/template-localization` 增量更新 `base_template_release`（局部运行不推进全量基线） |
 | `doc/ai-development-workflow.md` | 文档 | 通常已保留项目工具链/环境版本定制：只合并新增流程/示例段落，按语义合并 |
 | `.memory/archive/` 既有内容 | 不覆盖 | 归档副本不得被模板复制覆盖；保持原样 |
 | `ENVIRONMENT_CHECKLIST.md` | 视变更而定 | 无通用变化时无需动作；有变更按项目系统编号/工具定制合并 |

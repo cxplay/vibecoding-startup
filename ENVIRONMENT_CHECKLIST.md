@@ -23,14 +23,14 @@
 
 ### 仓库文件与 OpenCode 项目配置
 
-- [ ] **C01 仓库根目录**：当前目录是仓库根（存在 `AGENTS.md`、`opencode.json` 或 `opencode.jsonc` 或 `.opencode/opencode.json(c)`、`.memory/`、`.opencode/commands/`、`docs/ai-development-workflow.md`）。
-- [ ] **C02 项目 OpenCode 配置**：按 OpenCode 合并优先级检查生效的项目配置（`.opencode/opencode.json(c)` 覆盖根目录 `opencode.json(c)`）：可解析，`compaction.auto === false`；`instructions` 未重复列出 `AGENTS.md`，agent `system` 未复制其内容（OpenCode 自动加载根目录 `AGENTS.md`）。`permissions` 若包含拒绝 `git push *` 的规则记 `PASS`，缺失记 `INFO` 并提示。
-- [ ] **C03 自定义命令**：`.opencode/commands/` 下存在 `recap.md`、`resume.md`、`remember.md`、`checkpoint.md`、`memory-audit.md`、`commit.md`；每个文件含合法 YAML frontmatter（含 `description`、`subagent: false`）并含 `$ARGUMENTS` 占位符（`memory-audit.md` 的 `$ARGUMENTS` 用于可选继任演练参数）。
+- [ ] **C01 仓库根目录**：当前目录是仓库根（存在 `AGENTS.md`、`opencode.json` 或 `opencode.jsonc` 或 `.opencode/opencode.json(c)`、`.memory/`、`.opencode/commands/`、`docs/ai-development-workflow.md`）；若存在按需切片目录 `docs/agents/`，检查根 `AGENTS.md` 有对应索引/标记且切片链接有效（没有则记 `INFO` 提示 `/agents-md-slice` 或忽略）。
+- [ ] **C02 项目 OpenCode 配置**：按 OpenCode 合并优先级检查生效的项目配置（`.opencode/opencode.json(c)` 覆盖根目录 `opencode.json(c)`）：可解析，`compaction.auto === false`；`instructions` 未重复列出 `AGENTS.md`、未列出按需切片 `docs/agents/**`（OpenCode 自动加载根目录 `AGENTS.md`，切片由根索引按需读取），agent `system` 未复制其内容。`permissions` 若包含拒绝 `git push *` 的规则记 `PASS`，缺失记 `INFO` 并提示。
+- [ ] **C03 自定义命令**：`.opencode/commands/` 下存在核心 6 个命令 `recap.md`、`resume.md`、`remember.md`、`checkpoint.md`、`memory-audit.md`、`commit.md`；可选命令 `agents-md-slice.md`、`template-localization.md` 存在时一并校验（新模板默认包含，老项目/裁剪项目可缺省或记 `INFO`）；每个已存在命令含合法 YAML frontmatter（含 `description`、`subagent: false`）并含 `$ARGUMENTS` 占位符（`memory-audit.md` 的 `$ARGUMENTS` 用于可选继任演练参数）。
 - [ ] **C04 手动记忆结构**：`.memory/VERSION`（含合法 `memory_schema`/`template_release`）、`.memory/README.md`、`.memory/index.md`、`.memory/rules.md`、`.memory/state/{current,verify,open-issues,pending}.md`、`.memory/decisions/TEMPLATE.md`、`.memory/devlog/TEMPLATE.md`、`.memory/handoffs/{README,TEMPLATE}.md`、`.memory/incidents/{README,TEMPLATE}.md`、`.memory/archive/{README,INDEX}.md`，以及 `decisions/`、`devlog/`、`handoffs/`、`incidents/`、`archive/` 目录均存在；日期类文件采用 `YYYY/MM/YYYYMMDD-<slug>.md` 分片。
 - [ ] **C05 Markdown 配置**：根目录存在 `.markdownlint-cli2.jsonc`（自动发现名，不是 `.markdownlint-cli2.json`）；其中包含 `.memory/**/*.md` 与 `.opencode/commands/*.md` 的 globs，并按项目配置构建/缓存目录忽略项。
 - [ ] **C06 隐藏目录检索**：`.memory/` 与 `.opencode/` 是隐藏目录。`rg --hidden --no-ignore -n "记忆" .memory` 能返回结果；PowerShell 用 `Get-ChildItem -Force .memory`、Unix 用 `ls -A .memory` 能看到文件（不能因普通搜索无结果判为缺失）。
-- [ ] **C06a 泄露扫描（安全增强，可选）**：若已安装 `betterleaks`（用 `betterleaks -V` 确认 v2+；输出为裸 SemVer 如 `2.0.3`，无命令名前缀），运行只读扫描：`betterleaks fs .memory .opencode/commands --redact --no-banner --log-level warn --validate=false --analyze=false --ignore-file .betterleaksignore`（若 `.betterleaksignore` 不存在则省略该参数并提示模板基线缺失）。不要直接扫描 `.`（会包含 `.git`）。按退出码判定：`0` 记 `PASS`；`1` 记 `FAIL`（疑似泄漏；只报告路径/行号/规则 ID，不打印或复述匹配内容，并提示处理方式：疑似真实凭据建议立即轮换/撤销并移除；若为可接受字串，须先由用户确认，再按 [`docs/ai-development-workflow.md`](docs/ai-development-workflow.md) 第 10.4 节用行内 `betterleaks:allow` 或 `.betterleaksignore` 精确值指纹最小范围处理；本清单只检查不修复）；`2` 记 `FAIL`（工具/扫描错误或不完整）；未安装记 `INFO`（核心闭环不依赖；`/memory-audit` 仍可用 `rg` 正则兜底）。
-- [ ] **C07 Markdown 检查（质量项）**：若已安装 `markdownlint-cli2` 与 `lychee`，运行 `markdownlint-cli2`（退出码 0）与 `lychee --offline --no-progress docs/ai-development-workflow.md .memory/README.md`（无错误链接），失败记 `FAIL`；任一工具缺失记 `INFO`（说明核心闭环不依赖它们）。
+- [ ] **C06a 泄露扫描（安全增强，可选）**：若已安装 `betterleaks`（用 `betterleaks -V` 确认 v2+；输出为裸 SemVer 如 `2.0.3`，无命令名前缀），运行只读扫描：`betterleaks fs .memory .opencode/commands --redact --no-banner --log-level warn --validate=false --analyze=false --ignore-file .betterleaksignore`（若 `.betterleaksignore` 不存在则省略该参数并提示模板基线缺失；若存在按需切片目录 `docs/agents/` 可将其加入扫描范围，勿扫描 `.`）。不要直接扫描 `.`（会包含 `.git`）。按退出码判定：`0` 记 `PASS`；`1` 记 `FAIL`（疑似泄漏；只报告路径/行号/规则 ID，不打印或复述匹配内容，并提示处理方式：疑似真实凭据建议立即轮换/撤销并移除；若为可接受字串，须先由用户确认，再按 [`docs/ai-development-workflow.md`](docs/ai-development-workflow.md) 第 10.4 节用行内 `betterleaks:allow` 或 `.betterleaksignore` 精确值指纹最小范围处理；本清单只检查不修复）；`2` 记 `FAIL`（工具/扫描错误或不完整）；未安装记 `INFO`（核心闭环不依赖；`/memory-audit` 仍可用 `rg` 正则兜底）。
+- [ ] **C07 Markdown 检查（质量项）**：若已安装 `markdownlint-cli2` 与 `lychee`，运行 `markdownlint-cli2`（退出码 0）与 `lychee --offline --no-progress docs/ai-development-workflow.md .memory/README.md`（若存在按需切片目录 `docs/agents/` 一并传入其 `*.md`；无错误链接），失败记 `FAIL`；任一工具缺失记 `INFO`（说明核心闭环不依赖它们）。
 - [ ] **C08 Git 信息（INFO）**：报告当前分支、`git rev-parse --short HEAD`、`git status --short` 是否有未提交改动；工作区有改动不影响环境检查通过。
 - [ ] **C09 适配占位（INFO）**：用 `rg --hidden --no-ignore -n --glob '!.memory/archive/**' '<!-- TODO\(project\):' AGENTS.md .memory docs/ai-development-workflow.md ENVIRONMENT_CHECKLIST.md` 检查根自举文档是否仍有未填写的项目占位注释（归档已排除）；有则提示项目尚未完成适配（不影响工具链检查）。模板内预期占位在 `template/` 下单独核对。
 - [ ] **C10 记忆写入权限（INFO）**：`AGENTS.md`「记忆写入权限」中存在当前等级（`L0`–`L3` 之一，默认 `L2`），且与 `.memory/README.md`「写入权限等级」定义一致；若等级缺失或不是合法值记 `INFO`，提醒由用户亲自选择/修改，不要擅自改动等级。
@@ -60,7 +60,7 @@
 
 - [ ] **W01 Shell 与编码**：`$PSVersionTable.PSEdition` 为 `Core` 且 `PSVersion` ≥ 7（若项目脚本要求 PowerShell 7）；控制台输出编码为 UTF-8。检查示例：`$PSVersionTable.PSEdition; $PSVersionTable.PSVersion; [Console]::OutputEncoding.WebName; $OutputEncoding.WebName`。`WebName` 不为 `utf-8` 记 `FAIL`（中文输出可能乱码）；非 Core 7+ 按项目要求判定并注明证据。
 - [ ] **W02 OpenCode CLI**：`opencode --version` 或 `opencode-cli --version` 返回 V2.x 且退出码为 0；`opencode api get /api/info` 返回运行中的服务 JSON（服务未启动/连接失败记 `INFO`，说明服务状态，不判 `FAIL`）；`Get-Command opencode` 可用（若只有 `opencode-cli`、缺少 `opencode` shim，记 `INFO`，说明手动 compaction 命令需用 `opencode-cli` 或补 shim）。
-- [ ] **W03 命令注册（INFO/人工确认）**：在 OpenCode TUI 输入 `/` 可见 `recap`、`resume`、`remember`、`checkpoint`、`memory-audit`、`commit`；必要时提示执行 `/reload`。agent 无法自动确认时记 `INFO`，不要改文件。
+- [ ] **W03 命令注册（INFO/人工确认）**：在 OpenCode TUI 输入 `/` 可见 `recap`、`resume`、`remember`、`checkpoint`、`memory-audit`、`commit`（新模板另含可选 `agents-md-slice`、`template-localization`）；必要时提示执行 `/reload`。agent 无法自动确认时记 `INFO`，不要改文件。
 
 ### Windows 工具链
 
@@ -94,7 +94,7 @@
 
 - [ ] **L01 系统与 Shell**：`uname -s` 为 `Linux`；记录 OpenCode shell 使用的 `$SHELL`；`command -v pwsh` 存在（仅当项目脚本需要 PowerShell 时必需，否则 `INFO`）。
 - [ ] **L02 OpenCode CLI**：`opencode --version` 返回 V2.x 且退出码 0；`opencode api get /api/info` 返回运行中的服务 JSON（服务未启动/连接失败记 `INFO`）；`command -v opencode` 指向可用可执行文件；若只安装 `opencode-cli` 则按二选一处理并注明。
-- [ ] **L03 命令注册（INFO/人工确认）**：在 OpenCode TUI `/` 列表确认 6 个命令；无法自动确认则记 `INFO`。
+- [ ] **L03 命令注册（INFO/人工确认）**：在 OpenCode TUI `/` 列表确认核心 6 个命令（新模板另含可选 `agents-md-slice`、`template-localization`）；无法自动确认则记 `INFO`。
 
 ### Linux 工具链
 
@@ -125,7 +125,7 @@
 
 - [ ] **M01 系统与 Shell**：`uname -s` 为 `Darwin`；记录 OpenCode shell 使用的 `$SHELL` 与架构（`uname -m`）；`command -v pwsh` 存在（仅当项目脚本需要 PowerShell 时必需，否则 `INFO`）。
 - [ ] **M02 OpenCode CLI**：`opencode --version` 返回 V2.x 且退出码 0；`opencode api get /api/info` 返回运行中的服务 JSON（服务未启动/连接失败记 `INFO`）；`command -v opencode` 指向可用可执行文件；若只安装 `opencode-cli` 则按二选一处理并注明。
-- [ ] **M03 命令注册（INFO/人工确认）**：在 OpenCode TUI `/` 列表确认 6 个命令；无法自动确认则记 `INFO`。
+- [ ] **M03 命令注册（INFO/人工确认）**：在 OpenCode TUI `/` 列表确认核心 6 个命令（新模板另含可选 `agents-md-slice`、`template-localization`）；无法自动确认则记 `INFO`。
 
 ### macOS 工具链
 

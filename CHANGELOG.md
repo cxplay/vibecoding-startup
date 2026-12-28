@@ -2,6 +2,43 @@
 
 本文件记录 `vibecoding-startup` 模板仓库的发布版本与兼容性说明。记忆系统格式使用独立的 `memory_schema` 版本，与模板发布版本 `template_release` 分别演进；具体升级步骤见 [`docs/upgrading-memory-system.md`](docs/upgrading-memory-system.md)。
 
+## [1.6.0] - 2026-12-29
+
+次要版本：`memory_schema` 保持 `1.0.0`；新增可选 `/agents-md-slice`（大型 `AGENTS.md` 按需无损切片到 `doc/agents/`）与 `/template-localization`（模板安装/升级对齐后按项目事实本地化），同步命令/文档/检查清单/审计片段/脚本/升级矩阵与内存状态兼容措辞；不强制拆分或本地化，老项目可保留核心 6 个命令。
+
+### 1.6.0 改进与文档完善
+
+- 新增可选命令 `agents-md-slice`（模板与根自举各一份）：支持 `/agents-md-slice [<AGENTS.md 绝对路径>] [补充说明]` 精确选择目标层级（未传默认根 `AGENTS.md`；单次仅处理一个目标，不扫描其他 `AGENTS.md`），默认拆分到目标目录相邻 `<目标目录>/doc/agents/`（根自举 `<目标目录>/docs/agents/`）；默认只具体化前先方案确认、方案输出结束本轮、TOCTOU/全量快照（含拟删除文件）、按行区间机械提取、双向多重集+封闭归因校验、常驻核心与同名存根契约（`记忆写入权限`/`不可破坏的不变量` 整节原文常驻、默认常驻 `文档导航与权威顺序`）、切片与根同权威/不自动加载/禁止加入 `instructions`、活动引用同步/非归档历史引用保留同名存根、预算例外更新、重跑默认 no-op 与增量阈值（≥150 且新增 ≥20 或 >200）、失败全量回滚（既有 `FAIL` 不误回滚）；不修改业务代码/配置/历史记忆，不自动提交；与精简版有损摘要区分，默认先评估无损拆分。
+- 新增可选命令 `template-localization`（模板与根自举各一份，根副本带维护仓库保护）：支持 `/template-localization [<目标层级根目录绝对路径>] [范围或补充说明]`，未传默认当前项目顶层、指定只处理该层级；区分仓库证据 vs 本机观察，默认只具体化、删除/折叠逐项确认（`ENVIRONMENT_CHECKLIST.md` 不适用 OS 章节优先折叠/标注）；红线只读（`opencode.json(c)`、`.betterleaksignore`、`.memory/VERSION`、历史记忆、lint 配置默认只读）、核心 6 命令禁删、不弱化 `session-check`/Betterleaks 门禁、不改变 L0–L3；基线采用目标 `.memory/state/verify.md` 可选「模板本地化基线（可选）」小节（标题+11 键 ≤12 非空行，首次局部 `none`、局部不推进全量基线、原因写 devlog，L3 亦仅写 `pending.md` 候选）；方案展示旧→新原文与指纹、全量快照、安全锚点/引用/脚本/卫生验证与失败回滚；拒绝指向模板源 `template/` 分发骨架；与 `/agents-md-slice` 已拆分形态协作并同步目标存根逐字摘录。
+- `AGENTS.md`、`.memory/README.md`、`state/verify.md`、工作流文档（根/模板）同步按需切片/路由权威/预算/本地化基线说明与命令表/可用命令；工作流新增「AGENTS.md 按需无损拆分（可选）」「模板本地化（可选）」小节与 `/agents-md-slice`、`/template-localization` 命令参考/5.3/FAQ/10.1/10.6，精简版 AGENTS 片段补齐最小「提交规范」入口；`state/verify.md` 增加可选本地化基线小节与切片检查提示；`.memory/README.md` 预算表补充切片/本地化基线口径。
+- `/memory-audit` 命令与 `docs/memory-audit-snippets.md`（根/模板）新增只读检查：`AGENTS.md` 超预算建议 `/agents-md-slice` 或 INFO 例外、按需索引标记/链接/切片覆盖/断链/重复/总指标提示（不自动修复 `AGENTS.md`/存根/切片，切片提醒仅 `INFO`）；比较 `base_template_release` 与 `.memory/VERSION` 输出确定性 `INFO` 漂移提示；泄露扫描可选纳入切片目录。`scripts/session-check.ps1`（根/模板）在切片目录存在时动态加入 `lychee` 活动文档与 Betterleaks 扫描范围，不改变既有退出码/`PASS`/`FAIL`/`SKIP`/`-StagedOnly`/Betterleaks 管道语义。
+- `ENVIRONMENT_CHECKLIST.md`（根/模板）C01/C02/C06a/C07/C09/C03/W03/L03/M03 适配按需切片与可选命令：核心 6 命令必填、可选 `agents-md-slice.md`/`template-localization.md` 存在时校验（老项目可缺省或 INFO）、禁止把切片列入 `instructions`、切片链接/扫描按需补充；命令数量口径统一为 8 个模板命令（6 核心 + 2 可选）。
+- `docs/adapt-to-project.md`、`docs/upgrading-memory-system.md`、`README.md` 同步：适配/升级收尾建议运行 `/template-localization`（不自动执行）、适配规模处理优先提议无损拆分、用户确认后执行；已拆分项目升级按根索引合并到切片不写回根、`doc/agents/**` 项目本地化不覆盖、本地化基线保留；README 目录树/复制步骤/安装升级提示/通用设计约定同步 8 个命令、两个新功能说明与版本 1.6.0。
+- 根/模板 `.memory/VERSION` 更新 `template_release: 1.6.0`（`memory_schema` 保持 `1.0.0`）；`README.md`/`docs/upgrading-memory-system.md` 同步版本与升级路径。
+- 仓库级维护者功能设计文档 `docs/agents-md-slice.md`、`docs/template-localization.md` 记录已实现设计（不随 `template/` 分发）；README 目录树与根 `AGENTS.md` 仓库地图已登记，供后续维护参考。
+
+### 目标项目合并矩阵（1.5.1 → 1.6.0）
+
+| 文件 | 变更类型 | 常见已本地化形态 / 建议动作 |
+|---|---|---|
+| `.memory/VERSION` | 元数据（最后更新） | 仅将 `template_release` 改为 `1.6.0`（`memory_schema` 保持 `1.0.0`） |
+| `.opencode/commands/agents-md-slice.md`、`.opencode/commands/template-localization.md` | 新增可选命令 | 建议复制；不需要时可按项目裁剪（核心 6 个命令必保留，删除可选命令须同步命令计数/引用） |
+| `AGENTS.md` | 条件合并 | 合并按需拆分/本地化说明与可用命令，补充信任层级切片同权威/不自动加载/禁止 `instructions`/预算与本地化基线提示；保留项目不变量/地图/提交规范/既有写入权限等级与已拆分索引/存根/精简形态 |
+| `doc/ai-development-workflow.md` | 文档（含可选行为说明） | 合并新增「AGENTS.md 按需无损拆分（可选）」「模板本地化（可选）」小节、命令参考/5.3/FAQ/10.1/10.6 与精简版提交规范入口；保留项目工具链与本地化 |
+| `.memory/README.md` | 通用文案（可精简） | 合并命令表、规则权威路由/冷热/信任/预算（切片与本地化基线）、方案确认写入授权说明；按语义合并保留项目本地化 |
+| `.memory/state/verify.md` | 可选条目 | 合并路由措辞、切片/本地化基线可选小节与预算/lychee 提示；保留项目检查命令与既有基线/例外 |
+| `.opencode/commands/memory-audit.md` | 命令模板 | 合并只读切片/本地化基线检查与自动修正范围收紧（不自动修 `AGENTS.md`/存根/切片）；保留项目增加的检查项 |
+| `doc/memory-audit-snippets.md` | 可选只读片段 | 合并切片/本地化基线只读检查片段与敏感扫描可选切片提示；按需使用 |
+| `ENVIRONMENT_CHECKLIST.md` | 检查清单 | 合并 C01/C02/C03/C06a/C07/W03/L03/M03 的切片/可选命令口径；保留项目系统检查编号与工具链定制 |
+| `scripts/session-check.ps1` | 参考脚本增强（兼容） | 若采用模板脚本：合并切片目录存在时动态加入 lychee/Betterleaks 的逻辑；不改变退出码/门禁/管道语义，保留项目本地化检查 |
+| `docs/adapt-to-project.md`、`docs/upgrading-memory-system.md`、根 `README.md` 等 | 仓库级文档（不随 `template/` 分发） | 目标项目无需复制；目标项目按 `template/` 产物与 `doc/ai-development-workflow.md` 执行 |
+| 已按需拆分项目的 `doc/agents/**` 与根索引 | 项目本地化产物（不覆盖） | 保留根索引/同名存根与切片，模板通用章节按索引合并到切片，不写回根/不整文件覆盖、不反向合并 |
+| `.memory/archive/` 既有内容 | 不覆盖 | 归档原文与副本保持原样 |
+
+### 兼容性（1.5.1 → 1.6.0）
+
+- 与 `1.0.0`–`1.5.1` 的 `memory_schema` 完全兼容；仅新增可选命令/文档/检查提示与兼容脚本分支，不新增依赖或强制拆分/本地化；未采用新功能的项目保留核心 6 个命令即可，不自动改写历史记忆/归档或项目本地化内容。
+
 ## [1.5.1] - 2026-12-28
 
 补丁版本：`memory_schema` 保持 `1.0.0`；同步工作流文档中硬边界摘要与精简版 AGENTS 片段的隐私/可见性条款，修复 1.5.0 文档遗漏；并纳入随 tag 发布的仓库级 Release 工作流 SHA-256 检出修复。

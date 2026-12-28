@@ -273,6 +273,11 @@ try {
         Invoke-BetterleaksStagedCheck
     } else {
         $scanArgs = @("fs", ".memory", ".opencode/commands", "--redact", "--no-banner", "--log-level", "warn", "--validate=false", "--analyze=false")
+        if (Test-Path "doc/agents") {
+            foreach ($sliceFile in (Get-ChildItem -Path "doc/agents" -Filter "*.md" -File | Sort-Object Name)) {
+                $scanArgs += (Join-Path "doc/agents" $sliceFile.Name)
+            }
+        }
         if (Test-Path ".betterleaksignore") {
             $scanArgs += @("--ignore-file", ".betterleaksignore")
         }
@@ -291,6 +296,9 @@ try {
         "AGENTS.md",
         "ENVIRONMENT_CHECKLIST.md"
     )
+    if (Test-Path "doc/agents") {
+        $lycheeActiveArgs += @(Get-ChildItem -Path "doc/agents" -Filter "*.md" -File | Sort-Object Name | ForEach-Object { Join-Path "doc/agents" $_.Name })
+    }
     Invoke-NativeCheck -Name "lychee (active docs and memory)" -Command "lychee" -Arguments $lycheeActiveArgs -Optional
     Invoke-NativeCheck -Name "lychee (repo, excluding archive)" -Command "lychee" -Arguments @("--offline", "--no-progress", "--exclude-path", ".memory/archive", ".") -Optional
 
