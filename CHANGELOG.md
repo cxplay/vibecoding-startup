@@ -2,16 +2,13 @@
 
 本文件记录 `vibecoding-startup` 模板仓库的发布版本与兼容性说明。记忆系统格式使用独立的 `memory_schema` 版本，与模板发布版本 `template_release` 分别演进；具体升级步骤见 [`docs/upgrading-memory-system.md`](docs/upgrading-memory-system.md)。
 
-## [Unreleased]
-
-- 修复 GitHub Release 工作流：`actions/checkout@v4` 在 SHA-256 对象格式仓库上 `git init` 默认生成 SHA-1 导致 `mismatched algorithms: client sha1; server sha256`，升级为 `actions/checkout@v7`（修复 SHA-256 检出）；新增 `workflow_dispatch` 输入 `tag`，可在 Actions 页面为已有 tag（如 `v1.5.0`）补发/重跑 Release。README 与升级指南同步说明。
-
 ## [1.5.1] - 2026-12-28
 
-补丁版本：`memory_schema` 保持 `1.0.0`；同步工作流文档中硬边界摘要与精简版 AGENTS 片段的隐私/可见性条款，修复 1.5.0 文档遗漏。
+补丁版本：`memory_schema` 保持 `1.0.0`；同步工作流文档中硬边界摘要与精简版 AGENTS 片段的隐私/可见性条款，修复 1.5.0 文档遗漏；并纳入随 tag 发布的仓库级 Release 工作流 SHA-256 检出修复。
 
 ### 1.5.1 修复与文档完善
 
+- 仓库级（不随 `template/` 分发）：修复 GitHub Release 工作流：`actions/checkout@v4` 在 SHA-256 对象格式仓库上 `git init` 默认生成 SHA-1 导致 `mismatched algorithms: client sha1; server sha256`，升级为 `actions/checkout@v7`（修复 SHA-256 检出）；新增 `workflow_dispatch` 输入 `tag`，可在 Actions 页面为已有 tag（如 `v1.5.0`）补发/重跑 Release。README 与升级指南同步说明。
 - 吸收下游升级反馈：`doc/ai-development-workflow.md`（根/模板）的「所有等级共同硬边界」总结句（1.1 设计思路摘要与记忆写入权限等级小节）补充「不记录与项目无关的个人特质、人格或价值观评价，仓库内记忆默认视为与仓库同等可见（公开仓库即公开）」，与 `AGENTS.md`、`.memory/README.md`、`state/verify.md` 的 1.5.0 隐私/可见性规则一致。
 - 同步「大型项目精简版 AGENTS 记忆章节（可选）」的 `硬边界` 示例条目加入同一隐私/可见性条款，避免采用精简版 AGENTS 摘要或只参考工作流摘要的目标项目遗漏该边界；根 `README.md` 通用设计约定的所有等级硬边界摘要同步补充。
 - 根/模板 `.memory/VERSION` 更新 `template_release: 1.5.1`；README/升级指南同步版本；不涉及模板脚本/命令/结构变化。
