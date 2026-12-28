@@ -6,6 +6,30 @@
 
 - 修复 GitHub Release 工作流：`actions/checkout@v4` 在 SHA-256 对象格式仓库上 `git init` 默认生成 SHA-1 导致 `mismatched algorithms: client sha1; server sha256`，升级为 `actions/checkout@v7`（修复 SHA-256 检出）；新增 `workflow_dispatch` 输入 `tag`，可在 Actions 页面为已有 tag（如 `v1.5.0`）补发/重跑 Release。README 与升级指南同步说明。
 
+## [1.5.1] - 2026-12-28
+
+补丁版本：`memory_schema` 保持 `1.0.0`；同步工作流文档中硬边界摘要与精简版 AGENTS 片段的隐私/可见性条款，修复 1.5.0 文档遗漏。
+
+### 1.5.1 修复与文档完善
+
+- 吸收下游升级反馈：`doc/ai-development-workflow.md`（根/模板）的「所有等级共同硬边界」总结句（1.1 设计思路摘要与记忆写入权限等级小节）补充「不记录与项目无关的个人特质、人格或价值观评价，仓库内记忆默认视为与仓库同等可见（公开仓库即公开）」，与 `AGENTS.md`、`.memory/README.md`、`state/verify.md` 的 1.5.0 隐私/可见性规则一致。
+- 同步「大型项目精简版 AGENTS 记忆章节（可选）」的 `硬边界` 示例条目加入同一隐私/可见性条款，避免采用精简版 AGENTS 摘要或只参考工作流摘要的目标项目遗漏该边界；根 `README.md` 通用设计约定的所有等级硬边界摘要同步补充。
+- 根/模板 `.memory/VERSION` 更新 `template_release: 1.5.1`；README/升级指南同步版本；不涉及模板脚本/命令/结构变化。
+
+### 目标项目合并矩阵（1.5.0 → 1.5.1）
+
+| 文件 | 变更类型 | 常见已本地化形态 / 建议动作 |
+|---|---|---|
+| `.memory/VERSION` | 元数据（最后更新） | 仅将 `template_release` 改为 `1.5.1`（`memory_schema` 保持 `1.0.0`） |
+| `doc/ai-development-workflow.md` | 文档/规则摘要补充（向后兼容） | 若保留了 1.1 摘要、记忆写入权限「所有等级共同硬边界」总结句或「大型项目精简版 AGENTS 记忆章节」片段，补充隐私/可见性条款；已按 1.5.0 自行补全的项目可跳过 |
+| 其他模板文件（`AGENTS.md`、`.memory/README.md`、`.memory/state/verify.md`、`scripts/session-check.ps1`、命令模板、`ENVIRONMENT_CHECKLIST.md`、`.betterleaksignore` 等） | 无变化 | 无需动作 |
+| 根 `README.md`、`LICENSE*`、`docs/memory-system-design-philosophy.md`、`docs/upgrading-memory-system.md`、`.github/workflows/release.yml` | 仓库级文档/自动化（不随 `template/` 分发） | 无需复制到目标项目 |
+| `.memory/archive/` 既有内容 | 不覆盖 | 归档原文与副本保持原样 |
+
+### 兼容性（1.5.0 → 1.5.1）
+
+- 与 `1.0.0`–`1.5.0` 的 `memory_schema` 完全兼容；仅文档摘要文字修正，不改变模板脚本/命令/结构或行为，不新增依赖。
+
 ## [1.5.0] - 2026-12-28
 
 次要版本：`memory_schema` 保持 `1.0.0`；公开仓库准备（整仓库 `MIT OR CC0-1.0` 双许可、README agent 安装/升级提示与协作指南、GitHub Release 工作流）以及模板「局限与非目标/隐私可见性」边界与工作流 1.1 适用边界摘要。

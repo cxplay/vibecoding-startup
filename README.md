@@ -20,7 +20,7 @@
 ```text
 vibecoding-startup/
 ├── README.md                          本文件：使用说明与复制清单
-├── CHANGELOG.md                       模板仓库发布记录（当前 1.5.0）
+├── CHANGELOG.md                       模板仓库发布记录（当前 1.5.1）
 ├── LICENSE                            双许可说明（MIT OR CC0-1.0）
 ├── LICENSE-MIT                        MIT License 全文
 ├── LICENSE-CC0                        CC0 1.0 Universal 全文
@@ -92,14 +92,14 @@ vibecoding-startup/
 推荐直接把本仓库公开地址交给目标项目的 OpenCode agent，让它自行读取上游说明并完成安装与项目适配；也可以继续按下方[手动安装与适配步骤](#手动安装与适配步骤)手工复制（手动步骤也是 agent 应遵循的复制/合并清单）。
 
 - 上游仓库：<https://github.com/cxplay/vibecoding-startup>
-- 建议在提示中指定版本/tag（如 `v1.5.0`）以保证可复现；未指定时要求 agent 使用最新已发布 Git tag（并与 `CHANGELOG.md` 交叉核对），并在汇报中写明请求版本、实际检出的 tag 与 commit。
+- 建议在提示中指定版本/tag（如 `v1.5.1`）以保证可复现；未指定时要求 agent 使用最新已发布 Git tag（并与 `CHANGELOG.md` 交叉核对），并在汇报中写明请求版本、实际检出的 tag 与 commit。
 - agent 应先将上游仓库读取或克隆到系统临时目录（如 `git clone --depth 1 --branch <tag>`，不要克隆进当前项目，完成后清理），只使用上游 `template/` 与适配文档；**不要复制上游根目录内容**（`.memory/`、`LICENSE*`、`README.md`、`CHANGELOG.md`、`docs/`、根自举 `AGENTS.md`/`opencode.json`/`scripts/`/`ENVIRONMENT_CHECKLIST.md` 等）。
 
 可直接复制以下提示给 agent：
 
 ```text
 请把 https://github.com/cxplay/vibecoding-startup 作为上游模板，安装到当前项目并按上游文档完成适配。
-目标版本：v1.5.0（可改为其他已发布 tag；留空则使用最新已发布 Git tag，并与 CHANGELOG.md 交叉核对）
+目标版本：v1.5.1（可改为其他已发布 tag；留空则使用最新已发布 Git tag，并与 CHANGELOG.md 交叉核对）
 
 要求：
 1. 先获取上游仓库（直接读取仓库页面/文件，或克隆到系统临时目录并检出目标 tag；若无法访问，先停下来询问我，不要猜测文件内容）。读取上游 README.md、template/、docs/adapt-to-project.md 与上游 template/.memory/VERSION（并核对根 .memory/VERSION 一致，不一致则停止询问）；确认要安装的 template_release，并在计划中写明请求版本、实际检出的 tag 与 commit。
@@ -122,7 +122,7 @@ vibecoding-startup/
 
 ```text
 请把 https://github.com/cxplay/vibecoding-startup 作为上游模板，升级当前项目使用的模板版本。
-目标版本：v1.5.0（可改为其他已发布 tag；留空则使用最新已发布 Git tag，并与 CHANGELOG.md 交叉核对）
+目标版本：v1.5.1（可改为其他已发布 tag；留空则使用最新已发布 Git tag，并与 CHANGELOG.md 交叉核对）
 
 要求：
 1. 先获取上游仓库（直接读取页面/文件，或克隆到系统临时目录并检出目标 tag；若无法访问先询问我，不要猜测）。读取当前项目 .memory/VERSION、上游 template/.memory/VERSION（并核对上游根 .memory/VERSION 一致，不一致则停止询问）、上游 CHANGELOG.md 与 docs/upgrading-memory-system.md，比较 memory_schema 与 template_release，列出从当前 template_release 到目标版本之间的每一个发布版本及全部「目标项目合并矩阵」（不得只读目标版本矩阵；必要时参考 docs/upgrading-memory-system.md 第 7 节），汇总新增文件与逐文件动作；在计划中写明请求版本、实际检出的 tag 与 commit。若我指定 tag/版本时以指定为准。若目标项目缺少 .memory/VERSION，不要直接假定为 0.x，先核对原型指纹，指纹不明或结构混合则停止询问。
@@ -139,9 +139,9 @@ vibecoding-startup/
 
 ## 版本与升级
 
-- 当前模板发布版本：**1.5.0**；记忆系统格式版本（`memory_schema`）：**1.0.0**。
+- 当前模板发布版本：**1.5.1**；记忆系统格式版本（`memory_schema`）：**1.0.0**。
 - 发布记录见 [`CHANGELOG.md`](CHANGELOG.md)；版本标记位于 `template/.memory/VERSION` 与根 `.memory/VERSION`。
-- 升级/迁移（含 `0.x` 原型 → `1.0.0`、`1.0.0 → 1.0.1/1.0.2/1.0.3/1.0.4/1.0.5/1.1.0/1.1.1/1.2.0/1.2.1/1.3.0/1.4.0/1.5.0`）见 [`docs/upgrading-memory-system.md`](docs/upgrading-memory-system.md)；目标项目升级前先核对双方 `.memory/VERSION`（上游以 `template/.memory/VERSION` 为准），按对应版本合并矩阵合并（可交给 agent 按上方「升级」提示执行），不自动重写历史记忆。
+- 升级/迁移（含 `0.x` 原型 → `1.0.0`、`1.0.0 → 1.0.1/1.0.2/1.0.3/1.0.4/1.0.5/1.1.0/1.1.1/1.2.0/1.2.1/1.3.0/1.4.0/1.5.0/1.5.1`）见 [`docs/upgrading-memory-system.md`](docs/upgrading-memory-system.md)；目标项目升级前先核对双方 `.memory/VERSION`（上游以 `template/.memory/VERSION` 为准），按对应版本合并矩阵合并（可交给 agent 按上方「升级」提示执行），不自动重写历史记忆。
 - 维护者发布：推送 `vX.Y.Z` tag 后，[`.github/workflows/release.yml`](.github/workflows/release.yml) 自动校验 tag 与根/模板 `.memory/VERSION` 一致，并从 `CHANGELOG.md` 对应 `## [X.Y.Z]` 小节生成 GitHub Release（含完整 CHANGELOG 链接）；也支持在 Actions 页面通过 `workflow_dispatch` 输入已有 tag 重新/补发 Release。**release notes 只需维护 `CHANGELOG.md` 单一来源**，无需另写一份。
 
 ## 手动安装与适配步骤
@@ -182,7 +182,7 @@ vibecoding-startup/
   - `L1 确认后写入`：AI 可在触发点提议「目标文件 + 拟写摘要」，用户自然语言确认后写入（无需 slash 命令），未确认不写。
   - `L2 低风险自动（默认）`：AI 可在触发点自动写入 `state/current.md`、`state/open-issues.md`、`state/pending.md`（待确认草稿）、有已验证结论的 `devlog/`、`handoffs/`（等效 `/recap`）；`decisions/`、`incidents/`、`rules.md` 的正式条目仍需用户确认或显式命令。
   - `L3 全面主动`：AI 可在触发点自动按路由写入全部记忆类型。
-  - **优先级**：用户当前会话中的明确指令/禁止 > 本项目等级 > AI 默认行为；用户显式命令在任何等级下始终有效。所有等级硬边界：不自动 commit/push、不删除/改写历史、不写密钥/凭据/大段日志、只写长期有价值的结论（不写推测、过程性防御分析、流水账或无关细节）、无实质新增不写、自动写入后简短汇报。
+  - **优先级**：用户当前会话中的明确指令/禁止 > 本项目等级 > AI 默认行为；用户显式命令在任何等级下始终有效。所有等级硬边界：不自动 commit/push、不删除/改写历史、不写密钥/凭据/大段日志、不记录与项目无关的个人特质/人格/价值观评价（仓库内记忆默认与仓库同等可见，公开仓库即公开）、只写长期有价值的结论（不写推测、过程性防御分析、流水账或无关细节）、无实质新增不写、自动写入后简短汇报。
 - **禁用自动压缩 + 工具层边界**：`opencode.json` 设置 `"compaction": {"auto": false}`，并由 `permissions` 拒绝 `git push`；上下文接近上限时固化记忆（用户显式 `/recap`，或在 L2/L3 下由 agent 按权限等级触发）后新开会话，手动 compaction 仅作应急。来不及 `/recap` 时触发 `/checkpoint` 或从 `git status`/`git diff` + `current.md` 重建现场。
 - **单一任务模型**：所有任务使用唯一 `task: <slug>`；**每个 `(task, branch, worktree)` 现场最多只有一份 `status: active` 的 handoff，它就是该现场任务的当前状态**；同一现场再次 `/recap` 时新 handoff 标 `active`，旧 handoff 标 `status: superseded` + `superseded-by`；handoff 状态还支持 `done`（完成）/`abandoned`（放弃），并行用 `branch`/`worktree` 区分，同 task 多现场冲突由用户确认裁决；轻/重/并行任务只是交接长短与数量不同；`state/current.md` 只保留项目现状和当前焦点指针。
 - **日期类记忆统一分片**：`decisions/`、`devlog/`、`handoffs/`、`incidents/` 使用 `YYYY/MM/YYYYMMDD-<slug>.md`（本地日期，slug 小写英文 kebab-case）；不覆写已有历史文件，冲突加 `-2`/`-3` 后缀。`TEMPLATE.md`/`README.md` 留在分类根目录。
